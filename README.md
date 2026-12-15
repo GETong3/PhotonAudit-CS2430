@@ -21,7 +21,7 @@ python -m audit all --out build
 python -m unittest
 ```
 
-Open [the prefill comparison](docs/prefill.svg), [the decode map](docs/decode.svg) or [the action test](docs/quality.svg). The run above regenerates all three in `build/`, together with the corresponding CSV tables and `all.json`. The SHA-256 manifest covers `data/`, `runtime/`, `device/` and `optics/`. The tests also check what happens when a trace, an interval or a token count changes.
+Open [the three paper tables](docs/tables.md), [the prefill comparison](docs/prefill.svg), [the decode map](docs/decode.svg) or [the action test](docs/quality.svg). The run above regenerates the tables and figures in `build/`, together with three LaTeX row files, CSV data and `all.json`. The SHA-256 manifest covers `data/`, `runtime/`, `device/` and `optics/`. The tests also check what happens when a trace, an interval or a token count changes.
 
 ## Change a design choice
 
@@ -45,13 +45,14 @@ python -m audit.bootstrap
 
 | Question | Entry point | What it computes |
 |---|---|---|
+| How does a result get into the report? | [comparisons](audit/tables.py) | Select both Llama models, apply the per-layer read floor comparison and join the matched H200 policies. |
 | Which decoder calls move? | [screen and compile_mask](audit/decode.py) | Make the 144-call mask, charge each join and compare a matched digital engine. |
 | What sets the device clock? | [select_ranges and clocks](audit/device.py) | Combine measured readout tails with the loss and noise model. |
 | What crosses the link? | [mlp_block_parts and head_qkv_parts](runtime/prefill/tp_service.py) | Count bytes, tile waves, weight reads and synchronization. |
 | Where do the streams meet? | [the vLLM hook](runtime/prefill/tp_plugin.py) and [the timer](runtime/prefill/device_wait.py) | Run the retained GPU work and join the side stream before the next dependency. |
 | How are runs paired? | [compare](audit/prefill.py) | Match work within a job, then compute rate and time to first token for all 12 settings. |
 | Does the model make the same call? | [action parser](runtime/swe_action_compare.py) and [decision rule](audit/quality.py) | Check normalized tool names and arguments. Apply the registered three-point margin. |
-| Would a digital engine work? | [layer model](runtime/pa_engine.py), [controls](audit/controls.py) and [energy](audit/energy.py) | Compare the same link, a shared weight-rate cap and system joules per token. |
+| Would a digital engine work? | [layer model](runtime/pa_engine.py), [controls](audit/controls.py) and [energy](audit/energy.py) | Compare the same link, a weight-read time floor and system joules per token. |
 
 [Reproduction guide](docs/reproduce.md) · [Measurement protocol](docs/measurement.md) · [Evidence index](data/README.md) · [GPU experiment](docs/gpu.md) · [Device assumptions and sources](docs/device.md)
 

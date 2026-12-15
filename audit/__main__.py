@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from . import controls, decode, device, energy, figures, layer, prefill, quality, systems, tiles
+from . import tables
 from .common import rows, verify, write_table
 
 STUDIES = {"tiles": tiles, "decode": decode, "device": device, "layer": layer, "prefill": prefill,
@@ -57,7 +58,10 @@ def main():
             figures.prefill(results["prefill"]["cells"], folder / "prefill.svg")
         if "quality" in results:
             figures.quality(results["quality"]["actions"], folder / "quality.svg")
-        print(f"\nResults written to {folder}")
+        if args.study == "all":
+            tables.write(results, folder)
+            print(f"\nReport tables: {folder / 'tables.md'} and table1.tex to table3.tex")
+        print(f"Results written to {folder}")
 
 
 if __name__ == "__main__":

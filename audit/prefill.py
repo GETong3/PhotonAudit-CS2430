@@ -45,6 +45,8 @@ def check_pricing():
 def validate_run(row):
     tokens = int(row["output_tokens"])
     duration, observed = float(row["duration_s"]), float(row["output_tps"])
+    queue_ms = float(row["vllm_queue_ms_mean"])
+    require(isfinite(queue_ms) and queue_ms >= 0, "Invalid queue duration")
     # Independent rounding of token rate to 0.001 and elapsed time to 0.01 s.
     require(tokens / (duration + 0.005) - 0.0005 <= observed <=
             tokens / (duration - 0.005) + 0.0005, "Throughput does not match the recorded duration")
@@ -83,6 +85,8 @@ def compare(records):
             result[arm+"_tps"] = float(run["output_tps"])
             result[arm+"_ttft_s"] = float(run["ttft_mean_ms"]) / 1000
             result[arm+"_call_s"] = float(run["call_mean_s"])
+            # The server aggregates one warm-up request in this counter.
+            result[arm+"_queue_s"] = float(run["vllm_queue_ms_mean"]) / 1000
         result["speed"] = result["heads_tps"] / result["native_tps"]
         result["ttft_drop"] = 1 - result["heads_ttft_s"] / result["native_ttft_s"]
         result["vs_split"] = 1 - result["heads_ttft_s"] / result["split_ttft_s"]

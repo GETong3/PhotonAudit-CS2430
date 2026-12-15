@@ -28,6 +28,41 @@ class Boundaries(unittest.TestCase):
         self.assertGreater(a[4]["off_gpu"], a[4]["optical"])
         self.assertGreater(a[4]["off_gpu"], a[5]["off_gpu"])
 
+    def test_measured_pulses(self):
+        records = rows("decode/pulses")
+        out = tiles.pulses(records)
+        self.assertAlmostEqual(out["median_r"], 0.97974929, places=6)
+        self.assertAlmostEqual(out["direct_mv"], 11.689657, places=5)
+        self.assertAlmostEqual(out["fitted_mv"], 8.703678, places=5)
+        with self.assertRaisesRegex(ValueError, "trace"):
+            tiles.pulses(records[1:])
+
+    def test_later_position(self):
+        records = rows("decode/layer57")
+        admission = rows("decode/admission")
+        self.assertAlmostEqual(decode.position_check(records, admission), 1.9912761141632258)
+        with self.assertRaisesRegex(ValueError, "four positions"):
+            decode.position_check(records[:-1], admission)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            decode.position_check(records + [records[0]], admission)
+
+    def test_answer_is_not_a_token(self):
+        records = rows("decode/arc")
+        self.assertEqual(decode.answer_check(records), dict(correct=29, changed=0, token_matches=284))
+        with self.assertRaisesRegex(ValueError, "Incomplete ARC"):
+            decode.answer_check(records[1:])
+        bad = next(record for record in records if record["mode"] == "fixed_lane")
+        bad["registered_calls"] = "1691"
+        with self.assertRaisesRegex(ValueError, "residual"):
+            decode.answer_check(records)
+
+    def test_invalid_queue(self):
+        for field in ("nan", "inf", "-1"):
+            with self.subTest(value=field):
+                row = dict(rows("prefill/jobs")[0], vllm_queue_ms_mean=field)
+                with self.assertRaisesRegex(ValueError, "queue"):
+                    prefill.validate_run(row)
+
     def test_calibration(self):
         needed = threshold.required_bits(15.3)
         weighted = threshold.required_bits(15.3, rule="average")

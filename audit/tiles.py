@@ -1,8 +1,23 @@
 """Compare tile arithmetic, single-call latency and whole-model perplexity separately."""
 from collections import Counter
 from math import expm1, sqrt
+from statistics import median
 
 from .common import close, index, require, rows
+
+
+def pulses(records):
+    """Per-trace correlation and sample-weighted error after a 128-period pilot."""
+    require(len(index(records, "trace")) == 10, "Missing held-out trace")
+    samples = sum(int(row["n_scope"]) for row in records)
+    periods = sum(int(row["n_scored_pulses"]) for row in records)
+    require((samples, periods) == (325170, 38370), "Incomplete scope window")
+
+    def rmse(key):
+        return 1000 * sqrt(sum(float(row[key]) for row in records) / samples)
+
+    return dict(median_r=median(float(row["trace_r"]) for row in records),
+                fitted_mv=rmse("sse_V2"), direct_mv=rmse("transfer_without_new_pilot_sse_V2"))
 
 
 def residuals(records):
@@ -57,17 +72,21 @@ def study():
     stress = Counter(z["status"] for z in llama if z["stage"] == "stress")
     require(sum(stress.values()) == 96 and len(tests) == 8, "Incomplete digit experiment")
     return dict(dots=residuals(rows("decode/residuals")), timing=prices(rows("decode/slots")),
-                ppl=tests, stress=dict(stress))
+                ppl=tests, stress=dict(stress), bench=pulses(rows("decode/pulses")))
 
 
 def report(result):
+    a = result["bench"]
+    print(f"11.8 GHz optical receiver | 10 traces | median r {a['median_r']:.3f}")
+    print(f"  RMS error before and after local pilot: {a['direct_mv']:.2f} -> {a['fitted_mv']:.2f} mV")
     print("Llama-8B V | 16 full rows, 8 development tokens | operator test")
     for a in result["dots"]:
         print(f"  {a['program']:<22} pooled {a['pooled_pct']:6.3f}%, worst {a['worst_pct']:6.3f}%")
     print("One bank | known time per decoded token | graph and format proxy, no split penalty")
     for a in result["timing"]:
         if a["model"] == "llama8b" and a["rate"] == 240:
-            print(f"  {a['slots']:3d} slots, {a['feed']:5.3f} TB/s: {a['subtotal_ms']:6.3f} ms"
+            unit = "slot," if a["slots"] == 1 else "slots,"
+            print(f"  {a['slots']:3d} {unit:6s} {a['feed']:5.3f} TB/s: {a['subtotal_ms']:6.3f} ms"
                   f" ({a['limit']}) vs {a['native_ms']:.3f} ms on RTX 5090")
     print("Protected digits only | 57,600 test positions per arm | relative perplexity change")
     for a in result["ppl"]:

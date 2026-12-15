@@ -9,7 +9,9 @@ python -m audit all --out build
 python -m unittest
 ```
 
-`build/all.json` records every study. Named tables and figures use the same in-memory results. Use an individual study name to work on a single question. The table gives good places to pause during a code walk.
+`build/all.json` records every study. Named tables and figures use the same in-memory results. [Paper tables](tables.md) shows the generated values. The LaTeX rows in `build/table1.tex` through `build/table3.tex` can go directly into the report. Table 1 uses relative perplexity from the change in mean negative log likelihood. Table 2 divides the reference by the schedule with a one-token read floor. Table 3 selects the matched 32B AgentX job at 32 clients, converting the two latency fields from milliseconds to seconds. The [test](../tests/test_tables.py) changes one queue counter in memory to ensure that only one printed value moves.
+
+Figure 2a uses the [decode mask](decode.svg) and paired port comparison. Figure 4 uses [the prefill grid](prefill.svg). Figure 6a uses [the action intervals](quality.svg). The SVGs present the same results with larger labels for a code walk. Use an individual study name to work on a single question. The table gives good places to pause during a code walk.
 
 | Command after `python -m audit` | Quantity to inspect | Check on a clean checkout |
 |---|---|---|
@@ -19,9 +21,11 @@ python -m unittest
 | `layer` | Isolated layer compute, logic and memory limits | Look for a change from a weight-read limit in decode to a compute limit on a 2,048-token chunk. |
 | `prefill --out build` | `prefill_cells.csv` and `prefill.svg` | 12 matched cells. For 32B AgentX with 32 clients, 85,108 output tokens and a rate ratio of 2.488. |
 | `quality --out build` | `quality_actions.csv` and `quality.svg` | 32B prefill difference +0.75 percentage points. Its paired interval runs from −1.41 to +2.87. |
-| `controls` | Set the minimum read time to a full H200 weight read | For 32B the modeled projection speedup is 1.04× at one row and 2.15× at 2,048 rows. |
+| `controls` | Bound each call by its one-token H200 profile | For 32B the modeled projection speedup is 1.04× at one row and 2.15× at 2,048 rows. |
 | `energy` | Measured board energy and external power assumptions | 32B AgentX, 32 clients, 6.482 board J/output token and 50.001 J/output token charging only busy engine time. |
 | `systems` | Longer trace with different placements | 32B AgentX at 32 clients gives 133.775 and 133.290 output tokens/s for optical and digital prefill. |
+
+Two small checks illustrate the limits of a single number. The `tiles` command pools 325,170 scope samples from ten held-out traces and reports per-trace correlation separately. The `decode` command follows one layer across twelve token positions, then checks a different, 32-question ARC replay. All 32 choices match the reference even though four of 288 vocabulary decisions change.
 
 The study commands pair exported measurements, evaluate equations and reduce saved trials. An H200 did the original service work. No new inference job starts when a reader runs this table. See [data lineage](../data/README.md) for each denominator.
 
@@ -35,7 +39,7 @@ python optics/project.py --samples 48 --suppress-noise
 python -m audit.bootstrap
 ```
 
-The first numerical run uses independent seeds for a 20 × 16 weight matrix, 112 calibration inputs and 48 test inputs. See [execute](../optics/project.py). It programs 14 outputs of a 16 × 16 tile, leaves two ports at zero, and uses six electronic rows. Each signed product goes through the 20 GBd receiver and ADC. Pilot means and slopes restore each row. A float64 product supplies the reference. The CSV gives the individual values, including the electronic branch. Create `build/` first if skipping step 1.
+The first numerical run uses independent seeds for a 20 × 16 weight matrix, 112 calibration inputs and 48 test inputs. See [execute](../optics/project.py). It programs 14 outputs of a 16 × 16 tile, leaves two ports at zero, and uses six electronic rows. Each signed product goes through the 20 GBd receiver and ADC. Pilot means and slopes restore each row. A float64 product supplies the reference. The CSV gives the individual values, including the electronic branch.
 
 With the tested libraries we obtain 672 active dot products, 10,752 active signed conversions, zero clipped codes, 1.6832% optical error and 1.4274% assembled error. Small numerical differences across FFT implementations are possible. Turning noise off affects the test pass only. Pilot error, finite quantization and the causal response remain. This example tests the optical math independently of Qwen3 weights and the 48-input design.
 

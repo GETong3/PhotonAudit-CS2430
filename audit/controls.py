@@ -4,10 +4,10 @@ from .common import close, index, paired, require, rows
 
 
 def read_floor(records):
-    """Hold 30% of the output on the GPU and keep attention there.
+    """Compare the fixed-split schedules with attention on the GPU.
 
-    TPm15n floors each call by the time to read all weights on one H200.
-    This caps the combined weight rate. It does not halve the GPU bandwidth.
+    TPm15n floors each call at its one-token H200 profile time.
+    This approximates a shared weight-rate limit without a fixed 50:50 split.
     """
     cells = []
     key = ("model", "workload", "C")

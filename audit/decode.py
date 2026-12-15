@@ -7,7 +7,7 @@ from .common import close, index, paired, require, rows
 
 
 def screen(row, limit=2.0):
-    """Gate one family at one layer. The extra L57 contexts count if present."""
+    """Gate one family at one layer. Layer 57 also checks later token positions."""
     errors = [float(row["quality_worst_three_pct"])]
     if row["extra_L57_worst_twelve_pct"]:
         errors.append(float(row["extra_L57_worst_twelve_pct"]))
@@ -129,10 +129,62 @@ def distribution(records):
     return result
 
 
+def position_check(cases, admission):
+    """A later token exposed a failure at 5 GBd. Recompute both 4 GBd screens."""
+    by_site = index(cases, "context", "answer_offset", "projection")
+    contexts = Counter(key[0] for key in by_site)
+    sites = {(c, t) for c, t, _ in by_site}
+    require(len(contexts) == 3 and set(contexts.values()) == {8} and len(sites) == 12,
+            "Need four positions per context and two projections per position")
+    require(set(by_site) == {(c, t, p) for c, t in sites for p in ("gate_proj", "up_proj")},
+            "Missing gate/up pair")
+    for c, t in sites:
+        gate, up = [by_site[c, t, p] for p in ("gate_proj", "up_proj")]
+        require(gate["site"] == up["site"], "Inconsistent gate/up position")
+    require(all(x["GBd"] == "4" and x["optical_rows"] == "128" for x in cases),
+            "Different receiver or row count")
+    initial = [x for x in cases if x["site"] == "initial"]
+    require(Counter(x["context"] for x in initial) == {c: 2 for c in contexts},
+            "Expected a single gate/up pair per initial context")
+    require(all(float(x["reference_sq"]) > 0 and float(x["error_sq"]) >= 0 for x in cases),
+            "Invalid squared error or reference")
+
+    def worst(items):
+        return 100 * max(float(x["error_sq"]) / float(x["reference_sq"]) for x in items)**0.5
+
+    record = index(admission, "layer", "group")["57", "gate_up_proj"]
+    close(worst(initial), record["quality_worst_three_pct"])
+    close(worst(cases), record["extra_L57_worst_twelve_pct"])
+    return worst(cases)
+
+
+def answer_check(trials):
+    """Each fixed-lane trial propagates 188 logical projection residuals at nine positions."""
+    groups = index(trials, "item", "mode")
+    modes = ("bf16", "native_repeat", "fixed_lane", "permuted_lane")
+    require(set(groups) == {(str(i), mode) for i in range(1, 33) for mode in modes}, "Incomplete ARC panel")
+    for row in trials:
+        require(row["correct"] in ("0", "1") and row["answer_changed"] in ("0", "1")
+                and 0 <= int(row["vocab_argmax_agree"]) <= 9, "Invalid ARC flag or count")
+    values = []
+    for i in range(1, 33):
+        base = groups[str(i), "bf16"]
+        trial = groups[str(i), "fixed_lane"]
+        require(int(trial["registered_calls"]) == 188 * 9, "Missing residual injections")
+        if trial["answer_changed"] == "0":
+            require(trial["correct"] == base["correct"], "Inconsistent answer flags")
+        values.append(trial)
+    return dict(changed=sum(int(z["answer_changed"]) for z in values),
+                correct=sum(int(z["correct"]) for z in values),
+                token_matches=sum(int(z["vocab_argmax_agree"]) for z in values))
+
+
 def study():
     program = rows("decode/candidate")
     mask = compile_mask(rows("decode/admission"), program)
     return dict(mask=mask, coverage=coverage(program), ports=compare_ports(mask), pairs=server_pairs(rows("decode/h200")),
+                worst_4g=position_check(rows("decode/layer57"), rows("decode/admission")),
+                arc=answer_check(rows("decode/arc")),
                 rtx_ms=blocks(rows("decode/rtx_blocks")),
                 mnats=distribution(rows("decode/distributions")))
 
@@ -148,6 +200,9 @@ def report(result):
     for row in result["ports"]:
         if row["workload"] == "swe" and row["C"] == 1:
             print(f"    C=1, seed {row['seed']}             {row['optical']:.3f}x    {row['electronic']:.3f}x       {row['recovered']:.1%}")
+    print(f"  Layer 57 gate/up, 4 GBd, 12 positions: worst error {result['worst_4g']:.4f}%")
+    print(f"  ARC residual replay: {result['arc']['changed']}/32 choices changed,"
+          f" {result['arc']['correct']}/32 correct, {result['arc']['token_matches']}/288 top tokens retained")
     b = result["rtx_ms"]
     print(f"  RTX 5090, projections only: {b['serial_wait']:.3f} ms serial, {b['parallel_wait']:.3f} ms parallel")
     print(f"\nH200 vLLM | broad policy | {len(result['pairs'])} matched timer comparisons")
