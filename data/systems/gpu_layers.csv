@@ -1,0 +1,7 @@
+model,phase,C,prior_tokens,new_per_request,projections_us,attention_us,other_us,layer_us
+8B,prefill,1,65536,2048,537.6,3114.5,118.8,3770.9
+8B,decode,1,65536,1,61.4,77.9,11.6,150.9
+8B,decode,64,4096,1,61.7,258.7,14.2,334.5
+32B,prefill,1,65536,2048,1212.7,6286.7,236.9,7736.3
+32B,decode,1,65536,1,134.6,77.2,18.2,230.0
+32B,decode,64,4096,1,136.7,261.8,22.5,421.0

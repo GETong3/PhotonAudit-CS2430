@@ -1,0 +1,58 @@
+# Running a fresh GPU experiment
+
+The short reproduction path uses [the recorded H200 outcomes](../data/prefill/jobs.csv). To measure new GPU work, run locally on a dedicated Linux allocation. The following is a compact launcher for SWE and AgentX. The submitted measurements come from the original scheduled runs with the same [plugin](../runtime/prefill/tp_plugin.py), [timer](../runtime/prefill/device_wait.py), [calibration](../runtime/prefill/tp_calibrate.py), [server](../runtime/prefill/tp_serve.py) and [collector](../runtime/prefill/tp_collect.py). The launcher has a print-only mode so the paths and commands can be checked on a laptop.
+
+## Prepare the machine
+
+- One H200 with 141 GB HBM3e visible through NVML. The H200 calibration uses CUTLASS with FP8 weights and per-token activation scales. A different model of GPU changes the calibration and sometimes the kernel family.
+- The vLLM 0.31.0 Linux environment used by the experiment includes Torch, Triton, FlashAttention, the vLLM CLI, Python and the NVIDIA Management Library bindings. Use a container with a single visible device and an otherwise idle board. The hooks depend on this vLLM version and the V2 model runner.
+- Supply a local BF16 checkpoint for [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) or [Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B). The server quantizes to FP8. It uses 2,048-token chunks, a fixed 48 GiB SWE cache, prefix caching and synchronous scheduling. Keep the model and cache bytes identical in every arm.
+- Use a local SWE trace in the [LLMServingSim](https://arxiv.org/abs/2408.05499) format. The study used `swe-bench-qwen3-30b-a3b-50-sps0.2.jsonl`. Every nonempty line holds a session object with a `sub_requests` array. Each turn has `input_tok_ids` (integer array), `input_toks`, `output_toks` and optional `tool_duration_ns`. The first array encodes prefix identity. See [get_chains](../runtime/prefill/replay.py) for deterministic expansion and delays. A different trace is a new experiment.
+
+## Inspect or run
+
+```sh
+python experiments/prefill.py --checkpoint /models/Qwen3-32B --trace /traces/swe.jsonl --out runs/trial
+```
+
+To execute, replace the two input paths and add `--run`. Use a new output directory each time. The process checks the timer, measures kernel shares, then starts one loopback vLLM server at a time. The plan uses 16 calls from a single client. For the full SWE grid use `--grid 1:16:6,8:16:6,32:8:6`. Each triple gives client count, calls per client and trace seed. The calibration and services run on the same allocated device. The launcher rejects a device other than H200 or a calibration that fell back to BF16. It writes the calibrated GPU name to `gpu.csv` so the worker checks the FP8 kernel class at each intercepted projection.
+
+- Inspect `timer.json` and `calib/`. A projection share minimizes the slower of GPU and external work. The head search starts at 0 GPU KV heads and considers all 8.
+- `stock` omits the hook. `split` uses calibrated output rows and MLP channels. `head` keeps each head group together. `headtick` changes every external wait to 1 ns. The CPU path and joins still run.
+- Check each mode for a successful validation, captured piecewise graphs, a native pure-decode graph, no unexpected fallbacks, measured power rows and paired input/output counts. Check `summary.tsv` and compare the trace manifests. GPU energy is the change in the cumulative board counter over the replay window.
+- Retain preemption counts, cached tokens and run durations. Reordering requests or changing cache size can change both time to first token and output rate.
+
+Use `--full` to add the size-dependent, full-projection and fixed-zero-head controls. The launcher compares hashes of tokenized inputs, waits and requested lengths across modes, then verifies request and token counts. It writes `paired.json` and permits collection only after those checks pass. On SWE the recorded study also repeated stock last.
+
+To repeat the 32B, 32-client AgentX comparison, add a trace directory and keep the SWE file for warm-up.
+
+```sh
+python experiments/prefill.py --checkpoint /models/Qwen3-32B --trace /traces/swe.jsonl \
+    --agentx-dir /traces/agentx --grid 32:4:1 --full --out runs/agentx32
+```
+
+Use `1:16:1,8:8:1` for the other 32B job and `1:16:1,8:8:1,32:4:1` for 8B. The example prints the plan until you append `--run`. AgentX uses `--agentx-dir` in [tp_serve.py](../runtime/prefill/tp_serve.py), 64 GiB of KV memory and a maximum length of 131,072 with YaRN. Its input files are named `agentx_c{clients}_k48_s{seed}.jsonl`, with one session per client. Each turn carries `block_ids`, `block_tokens`, length fields and the tool delay. [get_agentx_chains](../runtime/prefill/replay.py) expands a shared block ID to the same tokens within a cell. The replay also needs a SWE warm-up trace. Use the [AgentX workload documentation](https://docs.nvidia.com/aiperf/dev/tutorials/datasets-inputs/inference-x-agent-x-mvp-benchmark) when preparing new traces.
+
+## Independent numerical study
+
+Never score text returned by the timing plugin. In an eager vLLM process, add the absolute `runtime/` directory to `PYTHONPATH` and set `VLLM_PLUGINS=pa_noise`. Keep this process separate from the server above. Include `--enforce-eager --no-enable-prefix-caching --dtype bfloat16 --generation-config vllm` in the noise server command. Reusing cached prefixes can skip parts of the perturbation. The client needs `httpx`. [The plugin](../runtime/pa_noise/__init__.py) exposes the projection and attention precision choices. The main action setting uses these switches.
+
+```sh
+export PA_NOISE_MODEL=tile PA_NOISE_TILE=48 PA_NOISE_SIGMA_N=0.03605
+export PA_NOISE_SCOPE=prefill PA_NOISE_POS=from:1 PA_NOISE_ROW_FRAC=1
+export PA_NOISE_ATTN=1 PA_NOISE_QK_ROT=1 PA_NOISE_PROJ_ROT=1 PA_NOISE_PV_TAU=0.05
+export PA_NOISE_SEED=1234 PA_NOISE_SELROWS=1 PA_NOISE_LOWMEM=1 PA_NOISE_ATTN_MEM_GB=2
+```
+
+The main run also uses a model-specific `PA_NOISE_ORDER` file. [make_order.py](../runtime/make_order.py) builds it from independent calibration tensors. Start with a local BF16 checkpoint and separate JSONL records containing `idx`, `instruction` and `output`. [capture_q3_ops.py](../runtime/capture_q3_ops.py) requires PyTorch and Transformers. It collects 32 calibration and 64 evaluation examples by default. Supply enough records with at least 48 answer tokens after truncation and check the counts printed during capture. Keep all calibration prompts out of the action test.
+
+```sh
+python runtime/capture_q3_ops.py --model /models/Qwen3-32B --answers /traces/chat32.jsonl --out cap32
+python runtime/make_order.py cap32/ops 48 order_32b_t48.npz nodiag
+export PA_NOISE_ORDER="$PWD/order_32b_t48.npz"
+unset PA_NOISE_DIAG
+```
+
+For 8B, repeat capture with the matching model and answers, then run `python runtime/make_order.py cap8/ops 48 order_8b_t48.npz` and [`python runtime/make_best_diag.py cap8 diag8.npz`](../runtime/make_best_diag.py). Point `PA_NOISE_ORDER` and `PA_NOISE_DIAG` to those two absolute paths. Omitting the order file gives a natural-order ablation. D2 and D1 set the scope to `all` and set `PA_NOISE_ATTN_DECODE` to 0 and 1 respectively. Their projection coverage differs from the selective timing mask.
+
+Use [swe_tf.py](../runtime/swe_tf.py) with `--gen` for greedy actions. For teacher forcing, add `--logits-processors pa_force:ForceTokens` to the server and supply `--score --targets reference.jsonl` to the client. [The force-token processor](../runtime/pa_force.py) keeps the continuation fixed. Use [swe_action_compare.py](../runtime/swe_action_compare.py) to resample sessions. Context records require an index, session ID, prompt IDs and length. The script expects `idx`, `session`, `prompt_ids` and `n_ctx`. Give the action parser the generated JSONL files with `text` fields. All runs, the reference and the context file must have the same unique indices. The companion `_tf.jsonl` files contain log probabilities and cannot be used as actions. Prompt text, token arrays, calibration captures and generated answers are kept outside the release. The study tables expose the pooled counts and paired uncertainty needed for [the acceptance test](../audit/quality.py).

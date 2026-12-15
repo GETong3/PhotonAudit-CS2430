@@ -1,0 +1,55 @@
+model,phase,C,prior_tokens,new_per_request,operation,gflop,MB,intensity,optical
+8B,prefill,1,65536,2048,QKV projection,103.079,67.11,1536.0,yes
+8B,prefill,1,65536,2048,O projection,68.719,50.33,1365.3,yes
+8B,prefill,1,65536,2048,gate/up projection,412.317,218.10,1890.5,yes
+8B,prefill,1,65536,2048,down projection,206.158,117.44,1755.4,yes
+8B,prefill,1,65536,2048,attention QK^T,1116.691,155.19,7195.7,yes
+8B,prefill,1,65536,2048,attention PV,1116.691,155.19,7195.7,yes
+8B,prefill,1,65536,2048,"softmax (exp, sum, scale)",17.448,0.00,,no
+8B,prefill,1,65536,2048,"RMSNorm x2, q/k norm, RoPE, SiLU*mul",0.231,260.05,0.9,no
+8B,prefill,1,65536,2048,"LM head (once per model, BF16 weights)",1.245,1244.97,1.0,yes
+8B,decode,1,65536,1,QKV projection,0.050,25.19,2.0,yes
+8B,decode,1,65536,1,O projection,0.034,16.79,2.0,yes
+8B,decode,1,65536,1,gate/up projection,0.201,100.72,2.0,yes
+8B,decode,1,65536,1,down projection,0.101,50.36,2.0,yes
+8B,decode,1,65536,1,attention QK^T,0.537,134.23,4.0,yes
+8B,decode,1,65536,1,attention PV,0.537,134.23,4.0,yes
+8B,decode,1,65536,1,"softmax (exp, sum, scale)",0.008,0.00,,no
+8B,decode,1,65536,1,"RMSNorm x2, q/k norm, RoPE, SiLU*mul",0.000,0.13,0.9,no
+8B,decode,1,65536,1,"LM head (once per model, BF16 weights)",1.245,1244.97,1.0,yes
+8B,decode,64,4096,1,QKV projection,3.221,26.48,121.7,yes
+8B,decode,64,4096,1,O projection,2.147,17.83,120.5,yes
+8B,decode,64,4096,1,gate/up projection,12.885,104.33,123.5,yes
+8B,decode,64,4096,1,down projection,6.442,52.43,122.9,yes
+8B,decode,64,4096,1,attention QK^T,2.147,537.40,4.0,yes
+8B,decode,64,4096,1,attention PV,2.147,537.40,4.0,yes
+8B,decode,64,4096,1,"softmax (exp, sum, scale)",0.034,0.00,,no
+8B,decode,64,4096,1,"RMSNorm x2, q/k norm, RoPE, SiLU*mul",0.007,8.13,0.9,no
+8B,decode,64,4096,1,"LM head (once per model, BF16 weights)",79.658,1264.63,63.0,yes
+32B,prefill,1,65536,2048,QKV projection,214.748,115.34,1861.8,yes
+32B,prefill,1,65536,2048,O projection,171.799,96.47,1780.9,yes
+32B,prefill,1,65536,2048,gate/up projection,1073.742,492.83,2178.7,yes
+32B,prefill,1,65536,2048,down projection,536.871,256.90,2089.8,yes
+32B,prefill,1,65536,2048,attention QK^T,2233.383,171.97,12987.3,yes
+32B,prefill,1,65536,2048,attention PV,2233.383,171.97,12987.3,yes
+32B,prefill,1,65536,2048,"softmax (exp, sum, scale)",34.897,0.00,,no
+32B,prefill,1,65536,2048,"RMSNorm x2, q/k norm, RoPE, SiLU*mul",0.407,473.96,0.9,no
+32B,prefill,1,65536,2048,"LM head (once per model, BF16 weights)",1.556,1556.14,1.0,yes
+32B,decode,1,65536,1,QKV projection,0.105,52.46,2.0,yes
+32B,decode,1,65536,1,O projection,0.084,41.97,2.0,yes
+32B,decode,1,65536,1,gate/up projection,0.524,262.26,2.0,yes
+32B,decode,1,65536,1,down projection,0.262,131.13,2.0,yes
+32B,decode,1,65536,1,attention QK^T,1.074,134.23,8.0,yes
+32B,decode,1,65536,1,attention PV,1.074,134.23,8.0,yes
+32B,decode,1,65536,1,"softmax (exp, sum, scale)",0.017,0.00,,no
+32B,decode,1,65536,1,"RMSNorm x2, q/k norm, RoPE, SiLU*mul",0.000,0.23,0.9,no
+32B,decode,1,65536,1,"LM head (once per model, BF16 weights)",1.556,1556.14,1.0,yes
+32B,decode,64,4096,1,QKV projection,6.711,54.39,123.4,yes
+32B,decode,64,4096,1,O projection,5.369,43.65,123.0,yes
+32B,decode,64,4096,1,gate/up projection,33.554,269.35,124.6,yes
+32B,decode,64,4096,1,down projection,16.777,135.00,124.3,yes
+32B,decode,64,4096,1,attention QK^T,4.295,537.92,8.0,yes
+32B,decode,64,4096,1,attention PV,4.295,537.92,8.0,yes
+32B,decode,64,4096,1,"softmax (exp, sum, scale)",0.067,0.00,,no
+32B,decode,64,4096,1,"RMSNorm x2, q/k norm, RoPE, SiLU*mul",0.013,14.81,0.9,no
+32B,decode,64,4096,1,"LM head (once per model, BF16 weights)",99.573,1575.93,63.2,yes

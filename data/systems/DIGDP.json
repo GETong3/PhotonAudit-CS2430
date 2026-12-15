@@ -1,0 +1,18 @@
+{
+  "matmul": {
+    "kind": "digital",
+    "macs_per_s": 8750000000000000.0,
+    "eff": 0.652,
+    "attn_eff": 0.359
+  },
+  "store_bw": 19200000000000.0,
+  "ew_rate": 128000000000000.0,
+  "exp_rate": 85600000000000.0,
+  "overhead": 5e-07,
+  "kv_bytes": 2,
+  "weight_bytes": 1,
+  "decode": true,
+  "dec_w_eff": 0.707,
+  "dec_kv_eff": 0.932,
+  "dec_overhead": 2.63e-05
+}

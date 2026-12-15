@@ -1,0 +1,5 @@
+shard,baseline,run,metric,share,lo,hi,diff_vs_floor,diff_lo,diff_hi
+original,pf8only,d1,same_action,0.533,0.5103,0.5575,-0.082,-0.1034,-0.0602
+original,fp8all,d1,same_action,0.533,0.5103,0.5575,-0.035,-0.0588,-0.0125
+rerun,pf8only,d1,same_action,0.5665,0.5428,0.591,-0.0485,-0.0703,-0.027
+rerun,fp8all,d1,same_action,0.5665,0.5428,0.591,-0.0015,-0.0249,0.02

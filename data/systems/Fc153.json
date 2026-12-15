@@ -1,0 +1,19 @@
+{
+  "matmul": {
+    "kind": "optical",
+    "banks": 90,
+    "tile": 48,
+    "baud": 15300000000.0,
+    "t_sw": 7e-11
+  },
+  "store_bw": 19200000000000.0,
+  "ew_rate": 128000000000000.0,
+  "exp_rate": 85600000000000.0,
+  "overhead": 5e-07,
+  "kv_bytes": 2,
+  "weight_bytes": 1,
+  "fixes": "rtp",
+  "pv_digital_keys": 2.6,
+  "fix_ops_per_elem": 5,
+  "token0_digital": true
+}

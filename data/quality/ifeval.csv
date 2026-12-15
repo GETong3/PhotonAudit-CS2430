@@ -1,0 +1,6 @@
+study,reference,treatment,n,reference_passes,passes,gains,losses,lo_pp,hi_pp,source
+full32,bf16,adc8,541,454,452,16,18,-2.4,1.66,2088041/2088044
+full32,bf16,noadc,541,454,456,,,-1.66,2.4,2088041/2088044
+select32,fp8,selective,541,451,450,14,15,-2.22,1.66,paired
+select8,fp8,selective,541,455,455,0,0,0,0,65005519
+full8,bf16,adc8,541,444,442,15,17,-2.4,1.66,65005400

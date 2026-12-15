@@ -1,0 +1,60 @@
+# Reproducing the comparisons
+
+Run commands in the repository root. The CPU path was tested with CPython 3.13.9, NumPy 2.3.5 and SciPy 1.16.3. Only the numerical receiver and optional confidence interval need those packages.
+
+## 1. Recover the reported numbers
+
+```sh
+python -m audit all --out build
+python -m unittest
+```
+
+`build/all.json` records every study. Named tables and figures use the same in-memory results. Use an individual study name to work on a single question. The table gives good places to pause during a code walk.
+
+| Command after `python -m audit` | Quantity to inspect | Check on a clean checkout |
+|---|---|---|
+| `tiles` | Digit and one-read programs on matched V rows | 0.712% digit RMS error. The best single-read control has 2.532% pooled error. |
+| `decode --out build` | Decisions in `decode.svg` and compute in `decode_coverage.csv` | 37 attention output, 44 gate/up, 63 down. The QKV projection stays on the GPU. |
+| `device` | Required ADC half-range and clock at a given loss | Gate/up needs 24 product units. With 7.43 effective bits this consumes over five times the variance budget. |
+| `layer` | Isolated layer compute, logic and memory limits | Look for a change from a weight-read limit in decode to a compute limit on a 2,048-token chunk. |
+| `prefill --out build` | `prefill_cells.csv` and `prefill.svg` | 12 matched cells. For 32B AgentX with 32 clients, 85,108 output tokens and a rate ratio of 2.488. |
+| `quality --out build` | `quality_actions.csv` and `quality.svg` | 32B prefill difference +0.75 percentage points. Its paired interval runs from −1.41 to +2.87. |
+| `controls` | Set the minimum read time to a full H200 weight read | For 32B the modeled projection speedup is 1.04× at one row and 2.15× at 2,048 rows. |
+| `energy` | Measured board energy and external power assumptions | 32B AgentX, 32 clients, 6.482 board J/output token and 50.001 J/output token charging only busy engine time. |
+| `systems` | Longer trace with different placements | 32B AgentX at 32 clients gives 133.775 and 133.290 output tokens/s for optical and digital prefill. |
+
+The study commands pair exported measurements, evaluate equations and reduce saved trials. An H200 did the original service work. No new inference job starts when a reader runs this table. See [data lineage](../data/README.md) for each denominator.
+
+## 2. Run the receiver on new inputs
+
+```sh
+python -m pip install -r requirements.txt
+python optics/project.py --samples 48 --csv build/rows.csv
+python optics/project.py --samples 48 --noise-seed 22033
+python optics/project.py --samples 48 --suppress-noise
+python -m audit.bootstrap
+```
+
+The first numerical run uses independent seeds for a 20 × 16 weight matrix, 112 calibration inputs and 48 test inputs. See [execute](../optics/project.py). It programs 14 outputs of a 16 × 16 tile, leaves two ports at zero, and uses six electronic rows. Each signed product goes through the 20 GBd receiver and ADC. Pilot means and slopes restore each row. A float64 product supplies the reference. The CSV gives the individual values, including the electronic branch. Create `build/` first if skipping step 1.
+
+With the tested libraries we obtain 672 active dot products, 10,752 active signed conversions, zero clipped codes, 1.6832% optical error and 1.4274% assembled error. Small numerical differences across FFT implementations are possible. Turning noise off affects the test pass only. Pilot error, finite quantization and the causal response remain. This example tests the optical math independently of Qwen3 weights and the 48-input design.
+
+The bootstrap resamples 187 chat sequences and 64 WikiText sequences separately with replacement in each of 5,000 draws. It takes the ratio of summed KL values on the same positions, yielding 0.4824 with a 95% interval of about 0.472–0.493. The action study uses its own session resampling procedure.
+
+## 3. Change the machine
+
+```sh
+python -m audit price --tokens 2048 --baud 15.3 --link 450
+python -m audit price --tokens 2048 --baud 39.6 --link 450
+python -m audit price --tokens 2048 --baud 15.3 --link 900
+python -m audit.threshold --baud 15.3
+python -m audit.threshold --baud 15.3 --mw 50
+```
+
+`price` sends every projection row to the modeled engine and keeps attention outside the example. It uses [the same service functions as the GPU hook](../runtime/prefill/tp_service.py). Compare the core, weight and link columns. The sum of separately returned projections is 1,380 μs at the starting point. One MLP partial reduces this to 678 μs. The recorded experiment also includes GPU shares, attention, cache updates, launch and queuing.
+
+The last two commands invert the clock equation. On the 47-crossing path at 125 mW, 32B requires about 9.43 effective bits under the mean criterion and 9.73 to cover every class. At 50 mW the analog terms alone prevent 15.3 GBd on that path.
+
+## 4. Inspect the original hooks
+
+The [GPU guide](gpu.md) gives a Linux launch plan. [Measurement](measurement.md) explains what the timing and generation experiments share and where they differ. [Device assumptions](device.md) describes the forward and inverse clock calculations. To see an input guard fire without changing a source file, run `python -m unittest tests.test_audit.Prefill.test_mismatched_prompt_count -v`. The test changes a count in memory and passes only when the comparison rejects it.

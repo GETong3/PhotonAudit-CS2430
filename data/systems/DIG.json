@@ -1,0 +1,13 @@
+{
+  "matmul": {
+    "kind": "digital",
+    "macs_per_s": 8750000000000000.0,
+    "eff": 0.7
+  },
+  "store_bw": 19200000000000.0,
+  "ew_rate": 128000000000000.0,
+  "exp_rate": 85600000000000.0,
+  "overhead": 5e-07,
+  "kv_bytes": 2,
+  "weight_bytes": 1
+}

@@ -1,0 +1,4 @@
+# Only the optional numerical receiver and paired bootstrap need packages.
+# Tested with NumPy 2.3.5 and SciPy 1.16.3 on CPython 3.13.
+numpy>=1.24
+scipy>=1.10
