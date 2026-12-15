@@ -9,6 +9,24 @@ The short reproduction path uses [the recorded H200 outcomes](../data/prefill/jo
 - Supply a local BF16 checkpoint for [Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) or [Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B). The server quantizes to FP8. It uses 2,048-token chunks, a fixed 48 GiB SWE cache, prefix caching and synchronous scheduling. Keep the model and cache bytes identical in every arm.
 - Use a local SWE trace in the [LLMServingSim session format](https://github.com/casys-kaist/LLMServingSim/blob/main/docs/docs/workloads/overview.mdx). The study used `swe-bench-qwen3-30b-a3b-50-sps0.2.jsonl`. Every nonempty line holds a session object with a `sub_requests` array. Each turn has `input_tok_ids` (integer array), `input_toks`, `output_toks` and optional `tool_duration_ns`. The first array encodes prefix identity. See [get_chains](../runtime/prefill/replay.py) for deterministic expansion and delays. A different trace is a new experiment.
 
+## Rebuild the replay inputs
+
+This optional CPU check starts from the [SWE sessions](https://github.com/casys-kaist/LLMServingSim/blob/d6f3a690a763fe5eaa01948f2b9bd72fa5db14e5/workloads/swe-bench-qwen3-30b-a3b-50-sps0.2.jsonl) and [AgentX block traces](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126/tree/23f152f6f0f9399a85901b89a6458def0ef16729). Use an empty directory for the downloads. The second file is 1.85 GB. Run these commands from the repository root.
+
+```sh
+mkdir -p build/inputs
+curl -fL -o build/inputs/swe.jsonl \
+  https://raw.githubusercontent.com/casys-kaist/llmservingsim/d6f3a690a763fe5eaa01948f2b9bd72fa5db14e5/workloads/swe-bench-qwen3-30b-a3b-50-sps0.2.jsonl
+curl -fL -o build/inputs/traces.jsonl \
+  https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126/resolve/23f152f6f0f9399a85901b89a6458def0ef16729/traces.jsonl
+python -m experiments.prepare --swe build/inputs/swe.jsonl \
+  --agentx build/inputs/traces.jsonl --out build/inputs/agentx
+```
+
+For the smaller check, download only SWE and omit both `--agentx` and `--out`. [Preparation](../experiments/prepare.py) checks the source hashes, rebuilds the ordered token manifests and compares the prompt length, output budget and delay at each client turn with the [H200 events](../data/prefill/requests.csv). Expect 48 SWE windows with 6,400 requests and 42 AgentX windows with 2,912. For the examples below, replace `/traces` with the absolute path to `build/inputs`.
+
+AgentX sessions serialize subagent calls in recorded start order. Each stream stops at its first context above 131,072 tokens. Seed 1 picks the starting session per client and a first turn in its middle half. Tool gaps are clipped to 0–300 seconds. Each client gets 48 turns, with block IDs salted by client and session. The scheduler takes the first 16, 8 or 4 turns at 1, 8 or 32 clients, respectively. The replay preserves prefix reuse and timing. The generated token IDs serve only as load, so the action test below uses separate prompts.
+
 ## Inspect or run
 
 ```sh
@@ -56,6 +74,15 @@ unset PA_NOISE_DIAG
 For 8B, repeat capture with the matching model and answers, then run `python runtime/make_order.py cap8/ops 48 order_8b_t48.npz` and [`python runtime/make_best_diag.py cap8 diag8.npz`](../runtime/make_best_diag.py). Point `PA_NOISE_ORDER` and `PA_NOISE_DIAG` to those two absolute paths. Omitting the order file gives a natural-order ablation. D2 and D1 set the scope to `all` and set `PA_NOISE_ATTN_DECODE` to 0 and 1 respectively. Their projection coverage differs from the selective timing mask.
 
 Use [swe_tf.py](../runtime/swe_tf.py) with `--gen` for greedy actions. For teacher forcing, add `--logits-processors pa_force:ForceTokens` to the server and supply `--score --targets reference.jsonl` to the client. [The force-token processor](../runtime/pa_force.py) keeps the continuation fixed. Use [swe_action_compare.py](../runtime/swe_action_compare.py) to resample sessions. Context records require an index, session ID, prompt IDs and length. The script expects `idx`, `session`, `prompt_ids` and `n_ctx`. Give the action parser the generated JSONL files with `text` fields. All runs, the reference and the context file must have the same unique indices. The companion `_tf.jsonl` files contain log probabilities and cannot be used as actions. Prompt text, token arrays, calibration captures and generated answers are kept outside the release. The study tables expose the pooled counts and paired uncertainty needed for [the acceptance test](../audit/quality.py).
+
+For example, to compare generated tool calls against a BF16 reference and estimate the paired change from FP8, run the following on matching outputs. Here the labels name the local experiments.
+
+```sh
+python runtime/swe_action_compare.py --ref bf16.jsonl --ctx context.jsonl \
+    --run pf8only=fp8.jsonl --run rtp170=optical.jsonl --floor pf8only --csv pair.csv
+```
+
+In the `same_action` row, `diff_lo` is the lower endpoint of the paired 95% interval in fractions. The run passes when this endpoint is strictly above −0.03. Resampling by session keeps dependent turns together.
 
 ## Check one MLP on a single GPU
 

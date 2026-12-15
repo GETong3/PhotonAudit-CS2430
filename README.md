@@ -25,6 +25,8 @@ Open `build/replay.html` to watch 32 clients finish four turns each. Choose **20
 
 Open [the three paper tables](docs/tables.md), [the prefill comparison](docs/prefill.svg), [the decode map](docs/decode.svg) or [the action test](docs/quality.svg). The run above regenerates the tables and figures in `build/`, together with three LaTeX row files, CSV data and `all.json`. The SHA-256 manifest covers `data/`, `runtime/`, `device/` and `optics/`. The tests also check what happens when a trace, an interval or a token count changes.
 
+To check why request order matters, run `python -m unittest tests.test_trace.RequestTrace.test_swapped_prompts_preserve_totals -v`. The test passes when the audit catches two exchanged prompt lengths even though their sum stays fixed. For an independent input check, [rebuild the six replay workloads from the public traces](docs/gpu.md#rebuild-the-replay-inputs) on a CPU.
+
 ## Change a design choice
 
 ```sh
