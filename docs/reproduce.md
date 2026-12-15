@@ -2,6 +2,15 @@
 
 Run commands in the repository root. The CPU path was tested with CPython 3.13.9, NumPy 2.3.5 and SciPy 1.16.3. Only the numerical receiver and optional confidence interval need those packages.
 
+## Choose a part
+
+| Start in the repository root | Where to look |
+| --- | --- |
+| `python -m decode --out build/decode` | [GPU baseline, optical settings and small batches](../decode/README.md). Open `build/decode/roofline.svg`, `decode.svg` and `dispatch.svg`. |
+| `python -m prefill --out build/prefill` | [Block boundary, server and action results](../prefill/README.md). Open `build/prefill/boundary.svg`, `prefill.svg`, `quality.svg` and `replay.html`. |
+
+Each command verifies the input hashes, writes the corresponding `*_study.json` and exports the tables behind the figures. To inspect just one batch or one block, use `python -m decode --rows 1 15 17` and `python -m prefill --rows 2048 --share 20 --baud 5 5.03 15.3`.
+
 ## 1. Recover the reported numbers
 
 ```sh
@@ -11,16 +20,32 @@ python -m unittest
 
 `build/all.json` records every study. Named tables and figures use the same in-memory results. [Paper tables](tables.md) shows the generated values. The LaTeX rows in `build/table1.tex` through `build/table3.tex` can go directly into the report. Table 1 uses relative perplexity from the change in mean negative log likelihood. Table 2 divides the reference by the schedule with a one-token read floor. Table 3 reconstructs the rate and latency of each policy from the 32B AgentX job at 32 clients. It uses relative timestamps and the difference of two server counter snapshots. The [test](../tests/test_tables.py) changes one queue counter in memory to ensure that only one printed value moves.
 
-Figure 2a uses the [decode mask](decode.svg) and paired port comparison. Figure 4 uses [the prefill grid](prefill.svg). Figure 6a uses [the action intervals](quality.svg). The SVGs present the same results with larger labels for a code walk. Use an individual study name to work on a single question. The table gives good places to pause during a code walk.
+The six SVGs reproduce the comparisons with larger labels for a code walk. The paper also uses a measured pulse excerpt, schematics and plots that combine multiple sources. The following index maps each figure to the closest numerical check.
+
+| Paper | Evidence in this checkout |
+| --- | --- |
+| Figure 1 · GPU bottlenecks | [RTX 5090 roofline](roofline.svg) and [kernel calculations](../audit/baseline.py) |
+| Figure 2 · Optical settings | [Receiver summaries and clock selection](device.md#selecting-a-readout), `baseline_analog.csv`, `baseline_power.csv` and `all.json` under `baseline.protected` |
+| Figure 3 · Decode placement | [Mask and bandwidth control](decode.svg), `decode_pairs.csv` and [RTX block timings](../data/decode/rtx_blocks.csv) |
+| Figure 4 · Batch limit | [Gate/up timings](dispatch.svg) and `routing_policy.csv` |
+| Figure 5 · Transfers | [MLP service equation](../runtime/prefill/tp_service.py) and the `price` command below |
+| Figure 6 · Rate budget | [Block split](boundary.svg), `boundary_thresholds.csv` and `device_clocks.csv` |
+| Figure 7 · Service | [Matched windows](prefill.svg) and `replay.html` |
+| Figure 8 · Actions | [Paired intervals](quality.svg), `quality_chat.csv` and `quality_long_kl.csv` |
+
+Each comparison can also run on its own.
 
 | Command after `python -m audit` | Quantity to inspect | Check on a clean checkout |
 |---|---|---|
-| `trace --out build` | Open `build/replay.html` offline. Use Play or drag the time slider. | 9,312 requests across 90 windows. Heads has shorter time to first token for 128 of 128 matched calls in the 32-client 32B AgentX run. |
+| `baseline --out build` | Kernel shapes and held-out readouts | 3,606 timings, 66 shapes, confirmed clocks of 110 and 140 GBd. |
 | `tiles` | Digit and one-read programs on matched V rows | 0.712% digit RMS error. The best single-read control has 2.532% pooled error. |
 | `decode --out build` | Decisions in `decode.svg` and compute in `decode_coverage.csv` | 37 attention output, 44 gate/up, 63 down. The QKV projection stays on the GPU. |
+| `routing --out build` | Compare selected and captured groups | 58 eligible pairs, 15 present at the captured sizes. |
+| `boundary --out build` | Hold a 20% GPU share at 2,048 prompt rows | The minimum clock for twice the native MLP rate is 5.026 GBd rounded up. |
 | `device` | Required ADC half-range and clock at a given loss | Gate/up needs 24 product units. With 7.43 effective bits this consumes over five times the variance budget. |
 | `layer` | Isolated layer compute, logic and memory limits | Look for a change from a weight-read limit in decode to a compute limit on a 2,048-token chunk. |
 | `prefill --out build` | `prefill_cells.csv` and `prefill.svg` | 12 matched cells. For 32B AgentX with 32 clients, 85,108 output tokens and a rate ratio of 2.488. |
+| `trace --out build` | Open `build/replay.html` offline. Use Play or drag the time slider. | 9,312 requests across 90 windows. Heads has shorter time to first token for 128 of 128 matched calls in the 32-client 32B AgentX run. |
 | `quality --out build` | `quality_actions.csv` and `quality.svg` | 32B prefill difference +0.75 percentage points. Its paired interval runs from −1.41 to +2.87. |
 | `controls` | Bound each call by its one-token H200 profile | For 32B the modeled projection speedup is 1.04× at one row and 2.15× at 2,048 rows. |
 | `energy` | Measured board energy and external power assumptions | 32B AgentX, 32 clients, 6.482 board J/output token and 50.001 J/output token charging only busy engine time. |

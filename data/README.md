@@ -2,10 +2,22 @@
 
 All files are UTF-8 CSV or JSON. Missing measurements are empty. Durations are in the units carried by the column names. A MAC is one multiply-accumulate, counted as two floating-point operations. C counts clients and K counts calls per client in workload records. In kernel shapes, M counts token rows, K is the input dimension and N the output dimension.
 
+## GPU and optical baselines
+
+| Records | Use |
+| --- | --- |
+| [Graph runs](baseline/graph_runs.csv) and [kernel timings](baseline/graph_kernels.csv) | Join on `run`. Eleven completed Llama profiles on the RTX 5090 yield 1,803 observations per phase. Keep the final vocabulary projection separate from the 1,792 block projections. The Llama-8B batch-32, context-2,048 workload exceeded memory and contributes no data. |
+| [Clock sweep](baseline/analog_sweep.csv) and [confirmation](baseline/analog_selected.csv) | Development uses the worse of two seeds. The independent ±0.50 V check uses five seeds. The saved fraction counts MACs avoided after digital correction against the entire Llama-8B first value projection. |
+| [Dot products](baseline/power.csv) | Each row pairs one ideal 16-term dot with both 80 GBd simulations. The 4,096 rows share inputs and seed across source powers. |
+| [Digit sweep](baseline/digits.csv) | P256 response, clock, minimum normalized half-eye, incorrect decisions, photodetector current-limit hits, peak current, peak drive and number of decisions. The field `flat` identifies the equalized response. |
+
 ## Decode
 
 | Files under [decode](decode/) | Unit of observation and provenance |
 |---|---|
+| [operator_pairs.csv](decode/operator_pairs.csv) | H200 job 64754825. Four projection families × 32 physical row counts × two layer partitions × 11 paired timing blocks. Compare a native FP8 call with a GPU slice and concurrent timer. |
+| [captured.csv](decode/captured.csv) | Job 64791072. The 15 captured pairs include both the absolute delay and the programmed duration after offset correction. These are the 15 of 58 calibrated pairs present at captured sizes. |
+| [step_counts.csv](decode/step_counts.csv) | Join the five simulator traces to [closed.csv](decode/closed.csv) by workload, concurrency, seed and trace digest. Each prompt and decode row contributes to the denominator for optical MAC coverage. |
 | [pulses.csv](decode/pulses.csv) | Ten held-out optical receiver acquisitions. The first 128 periods fit timing, baseline and gain on each trace. Squared errors cover the remaining 325,170 recorded samples at 100 GSa/s. No private waveforms are required. |
 | [llama.csv](decode/llama.csv), [slots.csv](decode/slots.csv), [residuals.csv](decode/residuals.csv) | Llama 1B and 8B, 110 quality records including 96 bit-error stress settings, and 16 one-bank timing counterfactuals for the widest placement. The residual file gives sums of squares on 128 matched outputs per trial, with a GPU and a protected-digit reference. The original graph cost, packing and synchronization are preserved. The 8B down-packing and graph split costs remain unpriced. |
 | [layer57.csv](decode/layer57.csv) | Three original positions plus nine more in the same three contexts. At 4 GBd each position has separate gate and up predictions, 128 outputs per matrix. |
@@ -18,6 +30,8 @@ All files are UTF-8 CSV or JSON. Missing measurements are empty. Durations are i
 | [actions_300.csv](decode/actions_300.csv), [detectors.csv](decode/detectors.csv), [clock_power.csv](decode/clock_power.csv) | Independent 300-context, 50-session action control, 43,364 forced positions in the three-pair receiver study and 360 energy records. For optical variants x and a count 64 and 96 amplifier channels. Suffixes 024, 05 and 1 cost 0.24, 0.5 and 1 pJ per sample. |
 
 ## Prefill
+
+[MLP calibration](prefill/mlp_calibration.csv) records five prompt sizes at 21 retained GPU shares plus the full FP8 baseline for each size. The H200 completed the calibration in job 358551 before the subsequent serving workload was interrupted. The 110 timings are used only for the block comparison. All request results below come from separate completed windows.
 
 [Client events](prefill/requests.csv) are keyed by run, client and ordinal. A new session can reset its turn counter. Each row stores input, output and cached token counts, the tool delay in microseconds, and relative submission, first token and completion times in nanoseconds. [Window records](prefill/windows.csv) link the run to a job, trace digest, policy, full elapsed time and two cumulative queue snapshots. Clock units are storage units. The timer resolution need not be a nanosecond. [Power samples](prefill/h200_power.csv) group the 70,703 NVML readings in four 32B AgentX windows by second. Each bin carries a sample count, mean power, mean GPU utilization and cumulative energy relative to the first in-window reading. No power from the external engine enters this file.
 

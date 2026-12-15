@@ -2,6 +2,17 @@
 
 The short reproduction path uses [the recorded H200 outcomes](../data/prefill/jobs.csv). To measure new GPU work, run locally on a dedicated Linux allocation. The following is a compact launcher for SWE and AgentX. The submitted measurements come from the original scheduled runs with the same [plugin](../runtime/prefill/tp_plugin.py), [timer](../runtime/prefill/device_wait.py), [calibration](../runtime/prefill/tp_calibrate.py), [server](../runtime/prefill/tp_serve.py) and [collector](../runtime/prefill/tp_collect.py). The launcher has a print-only mode so the paths and commands can be checked on a laptop.
 
+## Inspect the decode path
+
+Start with `python -m decode --rows 1 15 17` on a CPU. It uses saved H200 pairs. The following source files show how those records were obtained.
+
+1. [operator_profile.py](../runtime/decode/operator_profile.py) loads projection groups and times even and odd layer traversals. [layout_check.py](../runtime/decode/layout_check.py) checks the retained BF16 rows and their locations.
+2. [routing.py](../decode/routing.py) reconstructs the 32B policy from the even layers. Compare [the frozen policy](../data/decode/policy_32b.csv) with [the captured graph sizes](../data/decode/captured.csv).
+3. In [pa_timing.py](../runtime/decode/pa_timing.py), follow `_patch_dispatch`, `_execute` and `run_split`. The side stream waits for its input, runs [the calibrated delay](../runtime/decode/device_wait.py) and joins the current stream. Inspect [the two counter snapshots](../runtime/decode/window_snapshot.py) at idle boundaries.
+4. [audit/decode.py](../audit/decode.py) pairs the recorded H200 arms by workload and job. [The service records](../data/decode/h200.csv) include the work needed to check the comparison.
+
+These are the decode hooks and records used for the analysis. The fresh vLLM launcher below runs the separate prefill experiment. The last section runs a single feed-forward block on a local GPU.
+
 ## Prepare the machine
 
 - One H200 with 141 GB HBM3e visible through NVML. The H200 calibration uses CUTLASS with FP8 weights and per-token activation scales. A different model of GPU changes the calibration and sometimes the kernel family.

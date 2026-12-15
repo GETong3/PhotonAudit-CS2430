@@ -1,14 +1,14 @@
-"""One short route from released data to the comparisons in the paper."""
+"""Reproduce all results, run one comparison or change a service parameter."""
 import argparse
-import json
 from pathlib import Path
 
-from . import controls, decode, device, energy, figures, layer, prefill, quality, systems, tiles
-from . import playback, tables, trace
-from .common import rows, verify, write_table
+from decode.study import STUDIES as DECODE
+from prefill.study import STUDIES as PREFILL
+from . import prefill
+from .common import verify
+from .runner import run
 
-STUDIES = {"tiles": tiles, "decode": decode, "device": device, "layer": layer, "prefill": prefill, "trace": trace,
-           "quality": quality, "systems": systems, "controls": controls, "energy": energy}
+STUDIES = {**DECODE, **PREFILL}
 
 
 def main():
@@ -36,35 +36,7 @@ def main():
         return
     if (args.baud, args.link, args.tokens) != (15.3, 450, 2048):
         cli.error("Use 'price' for model interventions. Recorded runs are fixed.")
-    results = {}
-    for name, module in STUDIES.items():
-        if args.study not in ("all", name):
-            continue
-        print()
-        results[name] = module.study()
-        module.report(results[name])
-    if args.out:
-        folder = args.out
-        folder.mkdir(exist_ok=True, parents=True)
-        out = folder / f"{args.study}.json"
-        out.write_bytes((json.dumps(results, indent=2, allow_nan=False) + "\n").encode("utf-8"))
-        for name, result in results.items():
-            for kind, values in result.items():
-                if isinstance(values, list):
-                    write_table(folder / f"{name}_{kind}.csv", values)
-        if "trace" in results:
-            playback.write(folder / "replay.html")
-            print("Interactive H200 trace:", folder / "replay.html")
-        if "decode" in results:
-            figures.decode(rows("decode/admission"), results["decode"], folder / "decode.svg")
-        if "prefill" in results:
-            figures.prefill(results["prefill"]["cells"], folder / "prefill.svg")
-        if "quality" in results:
-            figures.quality(results["quality"]["actions"], folder / "quality.svg")
-        if args.study == "all":
-            tables.write(results, folder)
-            print(f"\nReport tables: {folder / 'tables.md'} and table1.tex to table3.tex")
-        print(f"Results written to {folder}")
+    run(STUDIES if args.study == "all" else {args.study: STUDIES[args.study]}, args.out, args.study)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,16 @@
 
 A signed multiplication can be read at full precision only if the receiver resolves the resulting current. [Hu et al.](https://doi.org/10.1038/s41467-025-62635-8) and [Ren et al.](https://arxiv.org/abs/2609.27709) motivate different physical arrangements of parallel channels. This repository uses two models at different scales.
 
+## Selecting a readout
+
+[The baseline calculation](../audit/baseline.py) uses three independent checks. Run `python -m audit baseline --out build` and `python -m audit tiles` from the repository root.
+
+1. **Transfer the pulse fit.** Ten training traces provide a common template for an 11.8 GHz receiver. Each new acquisition contributes 128 pilots to align its gain, baseline and delay. Across 38,370 subsequent periods in ten test traces, pooled RMS error falls from 11.69 to 8.70 mV. The public [acquisition summaries](../data/decode/pulses.csv) retain the counts and residuals required for that comparison.
+2. **Pick the analog clocks.** A [reported electro-optic response](https://doi.org/10.5281/zenodo.18168790) provides a reference for the modeled 100 GHz pole and equalizer. In the Llama-8B first value projection, preserve a 1.6% guard inside a 2% RMS screen. Step down one point from the end of the contiguous passing region at 115 GBd for L16 and 150 GBd for P256. Confirm 110 and 140 GBd on held-out inputs with a ±0.50 V drive limit. For the separate power test, take the population standard deviation of `(simulated − ideal) / 2` across 4,096 matched normalized dot products. At 80 GBd, 32 sources at 29 or 58 mW serving 16 dots per symbol launch 0.725 or 1.450 pJ per dot at full occupancy.
+3. **Price protected digits.** A 10-bit activation and an 8-bit weight use 80 pairs. Repeating six leading pairs twice more adds 12 observations. Guards add 32, for 124 slots. Screen each response separately. Require a peak drive no greater than 1.25 V, detector current no greater than 2.997 mA, zero current-limit hits, zero decision errors and a normalized half-eye of at least 0.20. The largest observed drive and current across both sweeps were 1.125 V and 1.871 mA. Keep 10% reserve below each response’s ceiling, cap the clock at 300 GBd and require a half-eye of 0.35. The equalized response has a 280 GBd ceiling. The fastest remaining setting is 240 GBd, or 1.935 billion protected words per second per cell.
+
+The bench captures establish a waveform reference. High-rate clocks, digit decisions and source-power sweeps are simulations. The grouped readout below serves a separate Qwen3 study.
+
 ## Waveform experiment
 
 [optics/project.py](../optics/project.py) drives a causal, sampled 16 × 16 receiver. [grouped_paired.py](../optics/grouped_paired.py) constructs currents and digitizes them. The two propagation sources are checked against [their digests](../optics/sources.sha256). Independent pilots estimate a gain and offset for each of 14 active rows, then held-out commands pass through the calibrated transfer. The output error is the L2 norm of the residual divided by the L2 norm of the floating-point reference. The six electronic rows use the same input. Reporting both errors makes the denominator visible.

@@ -1,0 +1,12 @@
+run,model,bucket,run_id,source_commit
+1,llama8b,B1/C512,20261101-152558_engine-profile_llama8b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_a0e136,32cea1df95160515031345c7b6a8c7eeba83d7a6
+2,llama8b,B1/C2048,20261101-153231_engine-profile_llama8b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_a157bb,44b627090edca86198fffc2cbdef4e2edffe95d6
+3,llama8b,B8/C512,20261101-153343_engine-profile_llama8b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_a9c967,44b627090edca86198fffc2cbdef4e2edffe95d6
+4,llama8b,B8/C2048,20261101-153513_engine-profile_llama8b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_224f37,44b627090edca86198fffc2cbdef4e2edffe95d6
+5,llama8b,B32/C512,20261101-164404_engine-profile_llama8b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_2232ca,22ac3b2d2d7eac85d51bc009f7b4d17dff9f5b98
+6,llama1b,B1/C512,20261101-175503_engine-profile_llama1b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_6f3db0,9675e9ebc34473ea843cc427471dc990203d7dd4
+7,llama1b,B1/C2048,20261101-175653_engine-profile_llama1b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_1bd90f,9675e9ebc34473ea843cc427471dc990203d7dd4
+8,llama1b,B8/C512,20261101-175846_engine-profile_llama1b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_2510f2,9675e9ebc34473ea843cc427471dc990203d7dd4
+9,llama1b,B8/C2048,20261101-180044_engine-profile_llama1b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_28c24f,9675e9ebc34473ea843cc427471dc990203d7dd4
+10,llama1b,B32/C512,20261101-180250_engine-profile_llama1b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_c31fa6,9675e9ebc34473ea843cc427471dc990203d7dd4
+11,llama1b,B32/C2048,20261101-180509_engine-profile_llama1b_bf16-hf-sdpa-v5-static-manual-graph-prefill-flash-decode-torch-flash-varlen-gqa-inductor-casts0_1f74f9,9675e9ebc34473ea843cc427471dc990203d7dd4
