@@ -116,6 +116,7 @@ def exercise(torch, x, weights, link):
     with torch.cuda.stream(main):
         fork, join = torch.cuda.Event(), torch.cuda.Event()
         stamp = torch.zeros(1, device="cuda", dtype=torch.int64)
+        witness = torch.empty_like(stamp)
 
         def block():
             fork.record(main)
@@ -125,6 +126,7 @@ def exercise(torch, x, weights, link):
                 join.record(side)
             part = mlp(batch, local)
             main.wait_event(join)
+            witness.copy_(stamp)
             return part.add_(other)
 
         for _ in range(3):
@@ -136,7 +138,7 @@ def exercise(torch, x, weights, link):
         for _ in range(8):
             stamp.zero_()
             graph.replay()
-            if stamp.item() < delay_ns or not torch.equal(joined, target):
+            if witness.item() < delay_ns or not torch.equal(joined, target):
                 raise RuntimeError("Device wait or numerical join failed")
     main.synchronize()
     print("8/8 replays passed. Each wait reached its target. All joined values match.")
