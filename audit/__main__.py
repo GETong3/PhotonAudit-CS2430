@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 
 from . import controls, decode, device, energy, figures, layer, prefill, quality, systems, tiles
-from . import tables
+from . import playback, tables, trace
 from .common import rows, verify, write_table
 
-STUDIES = {"tiles": tiles, "decode": decode, "device": device, "layer": layer, "prefill": prefill,
+STUDIES = {"tiles": tiles, "decode": decode, "device": device, "layer": layer, "prefill": prefill, "trace": trace,
            "quality": quality, "systems": systems, "controls": controls, "energy": energy}
 
 
@@ -52,6 +52,9 @@ def main():
             for kind, values in result.items():
                 if isinstance(values, list):
                     write_table(folder / f"{name}_{kind}.csv", values)
+        if "trace" in results:
+            playback.write(folder / "replay.html")
+            print("Interactive H200 trace:", folder / "replay.html")
         if "decode" in results:
             figures.decode(rows("decode/admission"), results["decode"], folder / "decode.svg")
         if "prefill" in results:

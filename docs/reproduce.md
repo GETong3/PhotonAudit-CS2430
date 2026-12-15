@@ -9,12 +9,13 @@ python -m audit all --out build
 python -m unittest
 ```
 
-`build/all.json` records every study. Named tables and figures use the same in-memory results. [Paper tables](tables.md) shows the generated values. The LaTeX rows in `build/table1.tex` through `build/table3.tex` can go directly into the report. Table 1 uses relative perplexity from the change in mean negative log likelihood. Table 2 divides the reference by the schedule with a one-token read floor. Table 3 selects the matched 32B AgentX job at 32 clients, converting the two latency fields from milliseconds to seconds. The [test](../tests/test_tables.py) changes one queue counter in memory to ensure that only one printed value moves.
+`build/all.json` records every study. Named tables and figures use the same in-memory results. [Paper tables](tables.md) shows the generated values. The LaTeX rows in `build/table1.tex` through `build/table3.tex` can go directly into the report. Table 1 uses relative perplexity from the change in mean negative log likelihood. Table 2 divides the reference by the schedule with a one-token read floor. Table 3 reconstructs the rate and latency of each policy from the 32B AgentX job at 32 clients. It uses relative timestamps and the difference of two server counter snapshots. The [test](../tests/test_tables.py) changes one queue counter in memory to ensure that only one printed value moves.
 
 Figure 2a uses the [decode mask](decode.svg) and paired port comparison. Figure 4 uses [the prefill grid](prefill.svg). Figure 6a uses [the action intervals](quality.svg). The SVGs present the same results with larger labels for a code walk. Use an individual study name to work on a single question. The table gives good places to pause during a code walk.
 
 | Command after `python -m audit` | Quantity to inspect | Check on a clean checkout |
 |---|---|---|
+| `trace --out build` | Open `build/replay.html` offline. Use Play or drag the time slider. | 9,312 requests across 90 windows. Heads has shorter time to first token for 128 of 128 matched calls in the 32-client 32B AgentX run. |
 | `tiles` | Digit and one-read programs on matched V rows | 0.712% digit RMS error. The best single-read control has 2.532% pooled error. |
 | `decode --out build` | Decisions in `decode.svg` and compute in `decode_coverage.csv` | 37 attention output, 44 gate/up, 63 down. The QKV projection stays on the GPU. |
 | `device` | Required ADC half-range and clock at a given loss | Gate/up needs 24 product units. With 7.43 effective bits this consumes over five times the variance budget. |

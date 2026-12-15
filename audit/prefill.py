@@ -3,6 +3,7 @@ from math import isfinite
 from runtime.prefill import tp_service as service
 
 from .common import close, index, paired, require, rows
+from . import trace
 
 DIMS = {"8B": (4096, 12288, 32, 36), "32B": (5120, 25600, 64, 64)}
 ARMS = {"native", "all_proj", "size", "split", "heads_zero", "heads", "tick"}
@@ -97,7 +98,8 @@ def compare(records):
 
 def study():
     check_pricing()
-    return dict(cells=compare(rows("prefill/jobs")), model_us=layer())
+    restored, _ = trace.load()
+    return dict(cells=compare(restored), model_us=layer())
 
 
 def report(result):

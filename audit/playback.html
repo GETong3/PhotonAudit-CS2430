@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhotonAudit · Replay 32 clients on a common clock</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#131c32;background:#fff;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0;padding:1.8vh 2vw 1vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:1vh;height:100vh;min-height:610px}
+h1{font-size:clamp(21px,2vw,38px);margin:.05em 0 .3em;letter-spacing:-.02em}
+p,header{margin:0;font-size:clamp(14px,1.23vw,24px)}
+header,nav,.key{display:flex;align-items:center;gap:1.35vw;flex-wrap:wrap}
+header{justify-content:space-between;align-items:end}
+.key{gap:.6vw;font-weight:600}i{display:inline-block;width:1em;height:.62em;background:var(--c)}
+canvas{display:block;width:100%;height:100%;min-height:0}
+button,select,output{font:600 clamp(15px,1.4vw,25px) Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,select{color:#19274d;background:#fff;border:1px solid #536690;padding:.35em .6em;border-radius:4px;cursor:pointer}
+button{min-width:5em;background:#294687;color:white}
+nav{flex-wrap:nowrap}input{flex:1;accent-color:#294687;cursor:pointer}output{min-width:6.8em;text-align:center}
+footer{font-size:clamp(13px,1.1vw,22px);line-height:1.4}
+@media(max-width:750px){body{padding:10px}canvas{min-width:710px}nav{gap:5px}}
+</style>
+<header>
+<div><h1>How 32 clients finish four turns each</h1>
+<p>Recorded H200 replay with a device timer · Qwen3-32B · AgentX</p></div>
+<div class="key"><i style="--c:#8197d2"></i>Time to first token &nbsp; <i style="--c:#a63823"></i>Rest of response</div>
+</header>
+<canvas aria-label="Time since each run began, by client. The original runs took 50, 39 and 20 minutes."></canvas>
+<nav><button id="play">Replay</button><select id="rate" aria-label="Playback speed">
+<option>30×</option><option>60×</option><option selected>120×</option><option>240×</option>
+</select><input type="range" aria-label="Elapsed time" id="seek" min="0" max="1" step="0.00001" value="1">
+<output id="elapsed"></output>
+<button id="focus" aria-label="Jump to minute 20 and second 10">20:10</button>
+<button id="metric">Power</button></nav>
+<footer id="caption">Each lane represents one client. Gaps include tool calls. Throughput counts all output tokens over the full run.</footer>
+<script>
+const runs=__PANELS__;
+const byId=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const navy='#121c35', deep='#2f4b8f', pale='#d2e4f4', wait='#8197d2', answer='#a63823';
+const stop=Math.max(...runs.map(r=>r.secs)), horizon=Math.ceil(stop/60)*60;
+let t=stop, power=false, running=false, frame, last=0;
+function clock(s){const z=Math.round(s);return Math.floor(z/60)+':'+String(z%60).padStart(2,'0')}
+function paint(){
+  const W=canvas.clientWidth,H=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
+  }
+  const size=Math.min(26,Math.max(13,Math.min(W/70,H/23)));
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  function text(word,x,y,color=navy,weight=400,px=size,align='left'){
+    ctx.fillStyle=color;ctx.textAlign=align;ctx.font=weight+' '+px+'px Arial';ctx.fillText(word,x,y)
+  }
+  function line(x,y,xx,yy,c,w=1){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke()}
+  const left=size*6.45,right=W-size*7.8,top=size*.55,step=(H-2.75*size)/3,ph=step-size*.9;
+  const xx=s=>left+(right-left)*s/horizon;
+  for(let k=0;k<3;k++){
+    const a=runs[k],y0=top+k*step,y1=y0+ph,cy=(y0+y1)/2;
+    const f=Math.min(t,a.secs),done=a.events.filter(q=>q[4]<=t).length;
+    text('abc'[k],0,y0+size*.69,navy,700,size*1.03);
+    text(a.label,0,cy-size*.33,navy,700,size*1.02);
+    text(power?'Board W':'Clients',0,cy+size,navy,400,size*.83);
+    for(let i=0;i<=50;i+=5){
+      const sx=xx(i*60);
+      line(sx,y0,sx,y1,'#dce2ef');
+      if(k===2)text(i,sx,y1+size*1.12,navy,400,size*.77,'center')
+    }
+    if(power){
+      const domain=Math.min(a.board.length,Math.ceil(t)),py=w=>y1-w/750*ph;
+      for(const w of [0,350,700]){
+        line(left,py(w),right,py(w),'#dce2ef');
+        text(w,left-size*.46,py(w)+size*.28,navy,400,size*.72,'right')
+      }
+      if(domain){
+        const curve=new Path2D();curve.moveTo(xx(0),y1);
+        for(let i=0;i<domain;i++)curve.lineTo(xx(i),py(a.board[i]));
+        curve.lineTo(xx(domain-1),y1);curve.closePath();ctx.fillStyle=pale;ctx.fill(curve);
+        ctx.beginPath();for(let i=0;i<domain;i++)ctx.lineTo(xx(i),py(a.board[i]));
+        ctx.strokeStyle=deep;ctx.lineWidth=1.3;ctx.stroke()
+      }
+    }else{
+      const row=ph/32;
+      for(let i=0;i<32;i+=8)line(left,y0+row*i,right,y0+row*i,'#e6eaf2');
+      for(const i of [1,16,32])text(i,left-size*.46,y0+(i-.5)*row+size*.23,navy,400,size*.72,'right');
+      for(const [client,ord,start,first,end] of a.events){
+        const sy=y0+row*client;
+        if(f<start)continue;
+        ctx.fillStyle=wait;ctx.fillRect(xx(start),sy,xx(Math.min(first,f))-xx(start),row*.87);
+        if(f>=first){ctx.fillStyle=answer;ctx.fillRect(xx(first),sy,Math.max(.85,xx(Math.min(end,f))-xx(first)),row*.87)}
+      }
+    }
+    line(left,y0,left,y1,navy);line(left,y1,right,y1,navy);
+    const fill=t>=a.secs?'#245f60':navy,lab=right+size*.65;
+    text(done+' / 128',lab,cy-size*.7,fill,700,size*1.15);
+    text('completed',lab,cy+size*.43,navy,400,size*.88);
+    if(t>=a.secs){
+      text(clock(a.secs)+' total',lab,cy+size*1.86,fill,700,size*.9);
+      text(a.tps.toFixed(2)+' tok/s',lab,cy+size*2.98,fill,700,size*.9)
+    }
+    if(t<a.secs)line(xx(t),y0,xx(t),y1,'#b63b29',1.5)
+  }
+  text('Minutes from the start of each replay',(left+right)/2,H-4,navy,400,size*.84,'center');
+  byId('seek').value=t/stop;byId('elapsed').textContent=clock(t)+' / '+clock(stop)
+}
+function loop(now){
+  if(!running)return;
+  t=Math.min(stop,t+Math.max(0,now-last)*parseInt(byId('rate').value,10)/1000);last=now;
+  paint();if(t===stop)pause();else frame=requestAnimationFrame(loop)
+}
+function pause(){
+  running=false;cancelAnimationFrame(frame);byId('play').textContent=t===stop?'Replay':'Play'
+}
+byId('play').onclick=()=>{
+  if(running)return pause();
+  if(t>=stop)t=0;
+  running=true;byId('play').textContent='Pause';last=performance.now();frame=requestAnimationFrame(loop)
+};
+byId('metric').onclick=()=>{
+  power=!power;byId('metric').textContent=power?'Clients':'Power';
+  byId('caption').textContent=power?
+  'Mean H200 board draw in one-second bins. The external engine has a separate power model.':
+  'Each lane represents one client. Gaps include tool calls. Throughput counts all output tokens over the full run.';
+  document.querySelector('.key').style.visibility=power?'hidden':'visible';paint()
+};
+byId('focus').onclick=()=>{t=1210;pause();paint()};
+byId('seek').oninput=e=>{t=+e.target.value*stop;pause();paint()};
+window.addEventListener('resize',paint);paint();
+</script>
+</html>

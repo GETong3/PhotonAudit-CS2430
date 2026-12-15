@@ -19,6 +19,10 @@ All files are UTF-8 CSV or JSON. Missing measurements are empty. Durations are i
 
 ## Prefill
 
+[Client events](prefill/requests.csv) are keyed by run, client and ordinal. A new session can reset its turn counter. Each row stores input, output and cached token counts, the tool delay in microseconds, and relative submission, first token and completion times in nanoseconds. [Window records](prefill/windows.csv) link the run to a job, trace digest, policy, full elapsed time and two cumulative queue snapshots. Clock units are storage units. The timer resolution need not be a nanosecond. [Power samples](prefill/h200_power.csv) group the 70,703 NVML readings in four 32B AgentX windows by second. Each bin carries a sample count, mean power, mean GPU utilization and cumulative energy relative to the first in-window reading. No power from the external engine enters this file.
+
+[One real BF16 MLP](prefill/mlp_join.json) contains 19 numerical splits on the RTX 5090 and two CUDA stream checks. The model and inputs differ from the full H200 server. See the [procedure](../docs/gpu.md#check-one-mlp-on-a-single-gpu).
+
 [Five completed H200 jobs](prefill/jobs.csv) provide 90 rows. Each row names one server mode for one client count. The table retains the original counter window, job ID, service times, power integral, model, workload and calibration shares. Column `cal_gpu_heads` records the calibrated number, including on rows where this parameter is unused. The time-to-first-token measurements are client observations in milliseconds. Jobs 1879183 and 1879184 cover 32B and 8B SWE. Jobs 1879185 and 1879186 split 32B AgentX across client counts. Job 1879187 covers 8B AgentX.
 
 [Service prices](prefill/service.csv) give the original 2,048-row, zero-GPU-share breakdown for the nominal and fast optical models and a digital reference. [Power](prefill/power.csv) pairs measured board joules per output token with two ways of charging the engine. See [the protocol](../docs/measurement.md).

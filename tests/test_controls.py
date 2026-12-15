@@ -124,12 +124,14 @@ class Boundaries(unittest.TestCase):
 
     def test_render(self):
         with TemporaryDirectory() as folder:
-            for func, data, count in [(figures.quality, quality.study()["actions"], 8),
-                                      (figures.prefill, prefill.study()["cells"], 12)]:
+            for func, data, counts in [(figures.quality, quality.study()["actions"], (8, 0)),
+                                       (figures.prefill, prefill.study()["cells"], (6, 6))]:
                 doc = Path(folder) / "plot.svg"
                 func(data, doc)
                 root = ET.parse(doc)
-                self.assertEqual(len(root.findall(".//{*}circle")), count)
+                circles = root.findall(".//{*}circle")
+                squares = [v for v in root.findall(".//{*}rect") if v.get("width") == v.get("height") != "100%"]
+                self.assertEqual((len(circles), len(squares)), counts)
 
 
 if __name__ == "__main__":

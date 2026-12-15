@@ -56,3 +56,18 @@ unset PA_NOISE_DIAG
 For 8B, repeat capture with the matching model and answers, then run `python runtime/make_order.py cap8/ops 48 order_8b_t48.npz` and [`python runtime/make_best_diag.py cap8 diag8.npz`](../runtime/make_best_diag.py). Point `PA_NOISE_ORDER` and `PA_NOISE_DIAG` to those two absolute paths. Omitting the order file gives a natural-order ablation. D2 and D1 set the scope to `all` and set `PA_NOISE_ATTN_DECODE` to 0 and 1 respectively. Their projection coverage differs from the selective timing mask.
 
 Use [swe_tf.py](../runtime/swe_tf.py) with `--gen` for greedy actions. For teacher forcing, add `--logits-processors pa_force:ForceTokens` to the server and supply `--score --targets reference.jsonl` to the client. [The force-token processor](../runtime/pa_force.py) keeps the continuation fixed. Use [swe_action_compare.py](../runtime/swe_action_compare.py) to resample sessions. Context records require an index, session ID, prompt IDs and length. The script expects `idx`, `session`, `prompt_ids` and `n_ctx`. Give the action parser the generated JSONL files with `text` fields. All runs, the reference and the context file must have the same unique indices. The companion `_tf.jsonl` files contain log probabilities and cannot be used as actions. Prompt text, token arrays, calibration captures and generated answers are kept outside the release. The study tables expose the pooled counts and paired uncertainty needed for [the acceptance test](../audit/quality.py).
+
+## Check one MLP on a single GPU
+
+The shorter path requires a CUDA device, PyTorch, Triton and safetensors. It needs three BF16 matrices (750 MiB) from a local [Qwen3-32B checkpoint](https://huggingface.co/Qwen/Qwen3-32B/tree/9216db5781bf21249d130ec9da846c4624c16137). The first shard and the index suffice for layer 0. The CUDA check ran on an RTX 5090 with PyTorch 2.11.0+cu128 and Triton 3.6.0.
+
+```sh
+python experiments/mlp_join.py
+python experiments/mlp_join.py --checkpoint "$MODEL" --out build/join.json
+```
+
+The first command needs only Python. The second loads the weights and creates 96 seeded inputs. To test saved activations instead, pass `--captures "$INPUTS"` with NumPy installed. Both `L00_gate_proj.npz` and `L00_up_proj.npz` must hold identical raw BF16 words in a uint16 array named `h` whose last dimension is 5,120. The output path must be new. The original 96 captured inputs stay local. Seeded inputs give different errors.
+
+[verify_sum](../experiments/mlp_join.py) computes the full BF16 MLP and splits its 25,600 channels 19 ways. Each test measures the norm of the difference divided by the norm of the full output. Keeping 20% of channels and omitting the other partial gives 80.208% error on the [saved run](../data/prefill/mlp_join.json). Restoring it gives 0.3423%. Both branches execute on this GPU. The experiment tests rounding and channel indexing.
+
+The CUDA graph repeats the inputs to 2,048 rows. It computes the 80% partial in advance. The side stream waits for the modeled service time of this share while the GPU computes 20%. After the event, the graph adds the precomputed partial and checks every element against the same split without the wait. On each replay the main stream copies the timer witness after waiting on the join event. We verify the copy and all 10,485,760 BF16 output elements. The service targets are 299.81 and 253.21 microseconds at 450 and 900 GB/s. Those targets price 80% of the channels, whereas the paper's 350.84 microsecond example prices all channels. This check measures neither an optical waveform nor server throughput.

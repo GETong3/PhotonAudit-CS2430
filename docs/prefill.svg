@@ -1,56 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="428" viewBox="0 0 1120 428" font-family="Arial,sans-serif" fill="#142F46">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="428" viewBox="0 0 1120 428" font-family="Arial,sans-serif" fill="#111725">
 <title>Long prompts benefit most from head-local attention</title>
 <rect width="100%" height="100%" fill="white"/>
-<text x="28.00" y="39.00" font-size="25" fill="#142F46" text-anchor="start" font-weight="700">Long prompts benefit most from head-local attention</text>
-<text x="28.00" y="68.00" font-size="17" fill="#142F46" text-anchor="start" font-weight="400">H200 with a timed endpoint. Output token rate relative to native vLLM. Each point is one matched run.</text>
-<text x="88.00" y="110.00" font-size="20" fill="#142F46" text-anchor="start" font-weight="700">SWE</text>
-<path d="M88.00 344.00 L428.00 344.00" stroke="#142F46" stroke-width="1.3"/>
-<text x="76.00" y="349.00" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">1.0x</text>
-<path d="M88.00 276.50 L428.00 276.50" stroke="#CFDCE4" stroke-width="1.3"/>
-<text x="76.00" y="281.50" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">1.5x</text>
-<path d="M88.00 209.00 L428.00 209.00" stroke="#CFDCE4" stroke-width="1.3"/>
-<text x="76.00" y="214.00" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">2.0x</text>
-<path d="M88.00 141.50 L428.00 141.50" stroke="#CFDCE4" stroke-width="1.3"/>
-<text x="76.00" y="146.50" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">2.5x</text>
-<text x="125.00" y="380.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">1</text>
-<text x="275.00" y="380.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">8</text>
-<text x="425.00" y="380.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">32</text>
-<text x="276.00" y="408.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">Concurrent clients</text>
-<path d="M125.00 343.45 L275.00 339.66" stroke="#1767AA" stroke-width="3"/>
-<path d="M275.00 339.66 L425.00 339.52" stroke="#1767AA" stroke-width="3"/>
-<circle cx="125.00" cy="343.45" r="6" stroke="white" stroke-width="1.5" fill="#1767AA"/>
-<circle cx="275.00" cy="339.66" r="6" stroke="white" stroke-width="1.5" fill="#1767AA"/>
-<circle cx="425.00" cy="339.52" r="6" stroke="white" stroke-width="1.5" fill="#1767AA"/>
-<text x="437.00" y="352.52" font-size="16" fill="#1767AA" text-anchor="start" font-weight="700">8B  1.03x</text>
-<path d="M125.00 342.01 L275.00 333.73" stroke="#007C71" stroke-width="3"/>
-<path d="M275.00 333.73 L425.00 321.81" stroke="#007C71" stroke-width="3"/>
-<circle cx="125.00" cy="342.01" r="6" stroke="white" stroke-width="1.5" fill="#007C71"/>
-<circle cx="275.00" cy="333.73" r="6" stroke="white" stroke-width="1.5" fill="#007C71"/>
-<circle cx="425.00" cy="321.81" r="6" stroke="white" stroke-width="1.5" fill="#007C71"/>
-<text x="437.00" y="318.81" font-size="16" fill="#007C71" text-anchor="start" font-weight="700">32B  1.16x</text>
-<text x="631.00" y="110.00" font-size="20" fill="#142F46" text-anchor="start" font-weight="700">AgentX</text>
-<path d="M631.00 344.00 L971.00 344.00" stroke="#142F46" stroke-width="1.3"/>
-<text x="619.00" y="349.00" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">1.0x</text>
-<path d="M631.00 276.50 L971.00 276.50" stroke="#CFDCE4" stroke-width="1.3"/>
-<text x="619.00" y="281.50" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">1.5x</text>
-<path d="M631.00 209.00 L971.00 209.00" stroke="#CFDCE4" stroke-width="1.3"/>
-<text x="619.00" y="214.00" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">2.0x</text>
-<path d="M631.00 141.50 L971.00 141.50" stroke="#CFDCE4" stroke-width="1.3"/>
-<text x="619.00" y="146.50" font-size="15" fill="#142F46" text-anchor="end" font-weight="400">2.5x</text>
-<text x="668.00" y="380.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">1</text>
-<text x="818.00" y="380.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">8</text>
-<text x="968.00" y="380.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">32</text>
-<text x="819.00" y="408.00" font-size="16" fill="#142F46" text-anchor="middle" font-weight="400">Concurrent clients</text>
-<path d="M668.00 338.08 L818.00 327.23" stroke="#1767AA" stroke-width="3"/>
-<path d="M818.00 327.23 L968.00 206.21" stroke="#1767AA" stroke-width="3"/>
-<circle cx="668.00" cy="338.08" r="6" stroke="white" stroke-width="1.5" fill="#1767AA"/>
-<circle cx="818.00" cy="327.23" r="6" stroke="white" stroke-width="1.5" fill="#1767AA"/>
-<circle cx="968.00" cy="206.21" r="6" stroke="white" stroke-width="1.5" fill="#1767AA"/>
-<text x="980.00" y="219.21" font-size="16" fill="#1767AA" text-anchor="start" font-weight="700">8B  2.02x</text>
-<path d="M668.00 328.03 L818.00 240.15" stroke="#007C71" stroke-width="3"/>
-<path d="M818.00 240.15 L968.00 143.16" stroke="#007C71" stroke-width="3"/>
-<circle cx="668.00" cy="328.03" r="6" stroke="white" stroke-width="1.5" fill="#007C71"/>
-<circle cx="818.00" cy="240.15" r="6" stroke="white" stroke-width="1.5" fill="#007C71"/>
-<circle cx="968.00" cy="143.16" r="6" stroke="white" stroke-width="1.5" fill="#007C71"/>
-<text x="980.00" y="140.16" font-size="16" fill="#007C71" text-anchor="start" font-weight="700">32B  2.49x</text>
+<text x="28.00" y="39.00" font-size="25" fill="#111725" text-anchor="start" font-weight="700">Long prompts benefit most from head-local attention</text>
+<text x="28.00" y="68.00" font-size="17" fill="#111725" text-anchor="start" font-weight="400">H200 with a timed endpoint. Output token rate relative to native vLLM. Each point is one matched run.</text>
+<text x="30.00" y="110.00" font-size="21" fill="#111725" text-anchor="start" font-weight="700">a</text>
+<text x="88.00" y="110.00" font-size="20" fill="#111725" text-anchor="start" font-weight="700">SWE</text>
+<path d="M88.00 128.00 L88.00 344.00" stroke="#111725" stroke-width="1.3"/>
+<path d="M83.00 344.00 L88.00 344.00" stroke="#111725" stroke-width="1.3"/>
+<path d="M83.00 276.50 L88.00 276.50" stroke="#111725" stroke-width="1.3"/>
+<path d="M83.00 209.00 L88.00 209.00" stroke="#111725" stroke-width="1.3"/>
+<path d="M83.00 141.50 L88.00 141.50" stroke="#111725" stroke-width="1.3"/>
+<path d="M88.00 344.00 L428.00 344.00" stroke="#111725" stroke-width="1.3"/>
+<text x="76.00" y="349.00" font-size="15" fill="#111725" text-anchor="end" font-weight="400">1.0x</text>
+<path d="M88.00 276.50 L428.00 276.50" stroke="#DFE4EF" stroke-width="1.3"/>
+<text x="76.00" y="281.50" font-size="15" fill="#111725" text-anchor="end" font-weight="400">1.5x</text>
+<path d="M88.00 209.00 L428.00 209.00" stroke="#DFE4EF" stroke-width="1.3"/>
+<text x="76.00" y="214.00" font-size="15" fill="#111725" text-anchor="end" font-weight="400">2.0x</text>
+<path d="M88.00 141.50 L428.00 141.50" stroke="#DFE4EF" stroke-width="1.3"/>
+<text x="76.00" y="146.50" font-size="15" fill="#111725" text-anchor="end" font-weight="400">2.5x</text>
+<text x="125.00" y="380.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">1</text>
+<text x="275.00" y="380.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">8</text>
+<text x="425.00" y="380.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">32</text>
+<text x="276.00" y="408.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">Concurrent clients</text>
+<path d="M125.00 343.45 L275.00 339.66" stroke="#2F4B8F" stroke-width="3"/>
+<path d="M275.00 339.66 L425.00 339.52" stroke="#2F4B8F" stroke-width="3"/>
+<rect x="119.75" y="338.203" width="10.5" height="10.5" fill="white" stroke="#2F4B8F" stroke-width="2.2"/>
+<rect x="269.75" y="334.406" width="10.5" height="10.5" fill="white" stroke="#2F4B8F" stroke-width="2.2"/>
+<rect x="419.75" y="334.270" width="10.5" height="10.5" fill="white" stroke="#2F4B8F" stroke-width="2.2"/>
+<text x="437.00" y="355.52" font-size="16" fill="#2F4B8F" text-anchor="start" font-weight="700">8B  1.03x</text>
+<path d="M125.00 342.01 L275.00 333.73" stroke="#126D64" stroke-width="3"/>
+<path d="M275.00 333.73 L425.00 321.81" stroke="#126D64" stroke-width="3"/>
+<circle cx="125.00" cy="342.01" r="6" stroke="white" stroke-width="1.5" fill="#126D64"/>
+<circle cx="275.00" cy="333.73" r="6" stroke="white" stroke-width="1.5" fill="#126D64"/>
+<circle cx="425.00" cy="321.81" r="6" stroke="white" stroke-width="1.5" fill="#126D64"/>
+<text x="437.00" y="317.81" font-size="16" fill="#126D64" text-anchor="start" font-weight="700">32B  1.16x</text>
+<text x="573.00" y="110.00" font-size="21" fill="#111725" text-anchor="start" font-weight="700">b</text>
+<text x="631.00" y="110.00" font-size="20" fill="#111725" text-anchor="start" font-weight="700">AgentX</text>
+<path d="M631.00 128.00 L631.00 344.00" stroke="#111725" stroke-width="1.3"/>
+<path d="M626.00 344.00 L631.00 344.00" stroke="#111725" stroke-width="1.3"/>
+<path d="M626.00 276.50 L631.00 276.50" stroke="#111725" stroke-width="1.3"/>
+<path d="M626.00 209.00 L631.00 209.00" stroke="#111725" stroke-width="1.3"/>
+<path d="M626.00 141.50 L631.00 141.50" stroke="#111725" stroke-width="1.3"/>
+<path d="M631.00 344.00 L971.00 344.00" stroke="#111725" stroke-width="1.3"/>
+<text x="619.00" y="349.00" font-size="15" fill="#111725" text-anchor="end" font-weight="400">1.0x</text>
+<path d="M631.00 276.50 L971.00 276.50" stroke="#DFE4EF" stroke-width="1.3"/>
+<text x="619.00" y="281.50" font-size="15" fill="#111725" text-anchor="end" font-weight="400">1.5x</text>
+<path d="M631.00 209.00 L971.00 209.00" stroke="#DFE4EF" stroke-width="1.3"/>
+<text x="619.00" y="214.00" font-size="15" fill="#111725" text-anchor="end" font-weight="400">2.0x</text>
+<path d="M631.00 141.50 L971.00 141.50" stroke="#DFE4EF" stroke-width="1.3"/>
+<text x="619.00" y="146.50" font-size="15" fill="#111725" text-anchor="end" font-weight="400">2.5x</text>
+<text x="668.00" y="380.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">1</text>
+<text x="818.00" y="380.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">8</text>
+<text x="968.00" y="380.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">32</text>
+<text x="819.00" y="408.00" font-size="16" fill="#111725" text-anchor="middle" font-weight="400">Concurrent clients</text>
+<path d="M668.00 338.08 L818.00 327.23" stroke="#2F4B8F" stroke-width="3"/>
+<path d="M818.00 327.23 L968.00 206.21" stroke="#2F4B8F" stroke-width="3"/>
+<rect x="662.75" y="332.827" width="10.5" height="10.5" fill="white" stroke="#2F4B8F" stroke-width="2.2"/>
+<rect x="812.75" y="321.978" width="10.5" height="10.5" fill="white" stroke="#2F4B8F" stroke-width="2.2"/>
+<rect x="962.75" y="200.964" width="10.5" height="10.5" fill="white" stroke="#2F4B8F" stroke-width="2.2"/>
+<text x="980.00" y="222.21" font-size="16" fill="#2F4B8F" text-anchor="start" font-weight="700">8B  2.02x</text>
+<path d="M668.00 328.03 L818.00 240.15" stroke="#126D64" stroke-width="3"/>
+<path d="M818.00 240.15 L968.00 143.16" stroke="#126D64" stroke-width="3"/>
+<circle cx="668.00" cy="328.03" r="6" stroke="white" stroke-width="1.5" fill="#126D64"/>
+<circle cx="818.00" cy="240.15" r="6" stroke="white" stroke-width="1.5" fill="#126D64"/>
+<circle cx="968.00" cy="143.16" r="6" stroke="white" stroke-width="1.5" fill="#126D64"/>
+<text x="980.00" y="139.16" font-size="16" fill="#126D64" text-anchor="start" font-weight="700">32B  2.49x</text>
 </svg>

@@ -1,7 +1,7 @@
 """Portable SVG figures built from computed values. No charting dependency."""
 from html import escape
 
-INK, BLUE, TEAL, ORANGE, LINE = "#142F46", "#1767AA", "#007C71", "#B64820", "#CFDCE4"
+INK, BLUE, TEAL, ORANGE, LINE = "#111725", "#2F4B8F", "#126D64", "#AC332C", "#DFE4EF"
 
 
 class Canvas:
@@ -32,7 +32,11 @@ def prefill(cells, path):
                "H200 with a timed endpoint. Output token rate relative to native vLLM. Each point is one matched run.", 428)
     for panel, workload in enumerate(("swe", "agentx")):
         left = 88 + panel * 543
+        c.label(left-58, 110, "ab"[panel], 21, bold=True)
         c.label(left, 110, ["SWE", "AgentX"][panel], 20, bold=True)
+        c.line(left, 128, left, 344, INK)
+        for yy in (1.0, 1.5, 2.0, 2.5):
+            c.line(left-5, 344-135*(yy-1), left, 344-135*(yy-1), INK)
         def y(ratio):
             return 344 - 135 * (ratio - 1)
         for tick in (1, 1.5, 2, 2.5):
@@ -48,8 +52,12 @@ def prefill(cells, path):
             for a, b in zip(points, points[1:]):
                 c.line(*a, *b, color, 3)
             for x, yy in points:
-                c.dot(x, yy, color)
-            c.label(x+12, yy + (13 if model == "8B" else -3), f"{model}  {trace[-1]['speed']:.2f}x", 16, color, bold=True)
+                if model == "8B":
+                    c.items.append(f'<rect x="{x-5.25}" y="{yy-5.25:.3f}" width="10.5" height="10.5" '
+                                   f'fill="white" stroke="{color}" stroke-width="2.2"/>')
+                else:
+                    c.dot(x, yy, color)
+            c.label(x+12, yy + (16 if model == "8B" else -4), f"{model}  {trace[-1]['speed']:.2f}x", 16, color, bold=True)
     c.save(path)
 
 
@@ -83,7 +91,7 @@ def decode(records, result, path):
     from .decode import screen
     c = Canvas("Where does the single-token decode schedule send work?",
                "Qwen3-32B. The GPU keeps QKV and the leading 30% of each selected output. Each box is one tested call.", 430)
-    colors = {"route": TEAL, "error": "#B6C8D6", "sram": ORANGE, "calibration": "#715595"}
+    colors = {"route": TEAL, "error": "#C3C7E6", "sram": ORANGE, "calibration": "#51576B"}
     names = {"route": "Routed", "error": "Above 2% error", "sram": "Address timing", "calibration": "Calibration"}
     for x, reason in zip((144, 320, 602, 854), names):
         c.items.append(f'<rect x="{x}" y="93" width="15" height="15" fill="{colors[reason]}"/>')
