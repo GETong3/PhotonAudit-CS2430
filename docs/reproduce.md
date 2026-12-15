@@ -53,7 +53,7 @@ python -m audit.threshold --baud 15.3 --mw 50
 
 `price` sends every projection row to the modeled engine and keeps attention outside the example. It uses [the same service functions as the GPU hook](../runtime/prefill/tp_service.py). Compare the core, weight and link columns. The sum of separately returned projections is 1,380 μs at the starting point. One MLP partial reduces this to 678 μs. The recorded experiment also includes GPU shares, attention, cache updates, launch and queuing.
 
-The last two commands invert the clock equation. On the 47-crossing path at 125 mW, 32B requires about 9.43 effective bits under the mean criterion and 9.73 to cover every class. At 50 mW the analog terms alone prevent 15.3 GBd on that path.
+The last two commands invert the clock equation. On the 47-crossing path at 125 mW, 32B requires about 9.425 effective bits under the mean criterion and 9.725 to cover every class. At 50 mW the analog terms alone prevent 15.3 GBd on that path.
 
 ## 4. Inspect the original hooks
 
